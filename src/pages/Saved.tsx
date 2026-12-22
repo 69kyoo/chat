@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
+import { Count, Reveal } from '@/ui/text'
 import { ArrowUpRight, BookmarkX } from 'lucide-react'
 import { Link } from 'react-router'
-import { formatDate, formatTime, plural, timeAgo } from '@/lib/format'
+import { formatDate, formatTime, timeAgo } from '@/lib/format'
 import { soft } from '@/lib/motion'
 import { useApp } from '@/store/app'
 import { loadSaved, toggleSaved, usePersonal, type Saved } from '@/store/personal'
@@ -25,8 +26,8 @@ export default function SavedPage() {
         <header className="mb-10 grid gap-x-5 sm:grid-cols-[var(--margin)_minmax(0,1fr)]">
           <span aria-hidden className="hidden justify-self-end sm:block"><span className="block h-16 w-[5px] rounded-full bg-accent" /></span>
           <div>
-            <h1 className="display text-[clamp(44px,7vw,80px)]">Saved</h1>
-            <p className="mt-2 max-w-[56ch] text-[16px] text-muted">{saved?.length ? `${plural(saved.length, 'message')} kept for later. ` : ''}Only you can see what you save.</p>
+            <Reveal as="h1" by="char" className="display text-[clamp(44px,7vw,80px)]" text="Saved" />
+            <p className="mt-2 max-w-[56ch] text-[16px] text-muted">{saved?.length ? <><Count value={saved.length} /> {saved.length === 1 ? 'message' : 'messages'} kept for later. </> : ''}Only you can see what you save.</p>
           </div>
         </header>
         {error ? <p role="alert" className="text-danger">{error}</p> : !saved ? (

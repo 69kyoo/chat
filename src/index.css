@@ -94,6 +94,57 @@
 /* A line of writing being drawn in: used while something loads. */
 @keyframes scribe { 0% { transform: scaleX(0); transform-origin: left } 50% { transform: scaleX(1); transform-origin: left } 50.01% { transform-origin: right } 100% { transform: scaleX(0); transform-origin: right } }
 
+/*
+ * The room behind every page (ui/atmosphere.tsx). Three lights drift for minutes at a time; only transform
+ * and opacity change, so the compositor does the work. --air is how much light reaches the paper.
+ */
+:root { --air: .8; --dust: .16; --ruling: .38; }
+[data-theme='dark'] { --air: .62; --dust: .42; --ruling: .5; }
+.light { position: absolute; width: 32vmax; height: 32vmax; scale: 2; transform-origin: 0 0; border-radius: 50%; opacity: var(--air); will-change: transform; transition: opacity 1s var(--ease-out);
+  background: radial-gradient(closest-side, var(--l), transparent 72%); animation: drift-a 58s ease-in-out infinite alternate; }
+.light-a { --l: color-mix(in oklab, var(--accent) 42%, transparent); left: 14%; top: 10%; }
+.light-b { --l: oklch(from var(--accent) .74 .12 calc(h + 70) / .32); left: 50%; top: 26%; animation-name: drift-b; animation-duration: 71s; }
+.light-c { --l: oklch(from var(--accent) .68 .1 calc(h - 95) / .3); left: 26%; top: 48%; animation-name: drift-c; animation-duration: 86s; }
+/* Translations are halved: the light is drawn at half size and doubled with `scale`, which also doubles these. */
+@keyframes drift-a { 0% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(5vw, 3.5vh, 0) } 100% { transform: translate3d(-2.5vw, 6vh, 0) } }
+@keyframes drift-b { 0% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(-6vw, 4.5vh, 0) } 100% { transform: translate3d(2vw, -4vh, 0) } }
+@keyframes drift-c { 0% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(4vw, -5vh, 0) } 100% { transform: translate3d(-4.5vw, -1.5vh, 0) } }
+/* The lamp shows the ruling of the paper: lines to write on, and the margin rule in your color. */
+.lamp { opacity: var(--ruling); mask-image: radial-gradient(closest-side, #000 5%, transparent 100%); background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) calc(4% + 10% * var(--lamp)), transparent), transparent); }
+.ruling { will-change: transform; background:
+  linear-gradient(90deg, transparent calc(12vw - 1px), color-mix(in oklab, var(--accent) 40%, transparent) calc(12vw - 1px), color-mix(in oklab, var(--accent) 40%, transparent) 12vw, transparent 12vw),
+  repeating-linear-gradient(180deg, transparent 0 31px, var(--line) 31px 32px); }
+/* Dust in the light. Rises slowly and fades at both ends. */
+.mote { position: absolute; border-radius: 50%; opacity: 0; background: color-mix(in oklab, var(--accent) 45%, var(--margin-ink)); animation: mote 40s linear infinite; }
+.mote-far { --far: .5; }
+@keyframes mote { 0% { transform: translate3d(0, 0, 0); opacity: 0 } 12% { opacity: calc(var(--dust) * var(--far, 1)) } 88% { opacity: calc(var(--dust) * var(--far, 1)) } 100% { transform: translate3d(var(--drift), -38vh, 0); opacity: 0 } }
+@media (max-width: 767px) { .mote:nth-child(n+9) { display: none } .lamp { display: none } }
+@media (hover: none) { .lamp { display: none } }
+/* Paper has a tooth. One small tile, drawn once. */
+.grain { opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+[data-theme='dark'] .grain { opacity: .07; }
+/* "Background motion: Off" in Settings, and hidden tabs: the light holds still where it is. */
+[data-ambient='off'] .light, [data-ambient='off'] .mote, [data-ambient-low] .light, [data-hidden] .light, [data-hidden] .mote { animation-play-state: paused; }
+[data-ambient='off'] .mote, [data-ambient='off'] .lamp, [data-ambient-low] .mote, [data-ambient-low] .lamp { display: none; }
+
+/* The page sheet lets a little of the room's light through. */
+.sheet { background: color-mix(in oklab, var(--surface) 90%, transparent); }
+[data-theme='dark'] .sheet { background: color-mix(in oklab, var(--surface) 86%, transparent); }
+
+/* A label that rolls up to a fresh copy of itself on hover. One text node; the copy is a text shadow. */
+.roll { display: inline-block; overflow: hidden; vertical-align: bottom; height: 1.3em; }
+.roll > span { display: inline-block; line-height: 1.3em; text-shadow: 0 1.3em 0 currentColor; transition: transform .38s cubic-bezier(.16, 1, .3, 1); }
+@media (hover: hover) { .group:hover .roll > span, .roll:hover > span { transform: translateY(-1.3em); } }
+/* Letters of a waiting word, lifting in turn. */
+.writing { display: inline-block; animation: writing 1.4s cubic-bezier(.16, 1, .3, 1) infinite; }
+@keyframes writing { 0%, 55%, 100% { transform: none; opacity: .55 } 25% { transform: translateY(-3px); opacity: 1 } }
+/* A link's rule is drawn in from the left. */
+.ink-link { background: linear-gradient(currentColor, currentColor) left bottom / 0 1.5px no-repeat; transition: background-size .4s cubic-bezier(.16, 1, .3, 1), color .2s; }
+.ink-link:hover { background-size: 100% 1.5px; }
+/* A mention of you lights up once when it arrives, like a word being underlined. */
+@keyframes underline-in { from { background-size: 0 100% } }
+.mention-me { background-image: linear-gradient(color-mix(in oklab, var(--c) 22%, transparent), color-mix(in oklab, var(--c) 22%, transparent)); background-size: 100% 100%; background-repeat: no-repeat; animation: underline-in .9s cubic-bezier(.16, 1, .3, 1) .25s backwards; }
+
 /* The new theme opens as a circle from the switch. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { z-index: 1; }

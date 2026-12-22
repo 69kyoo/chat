@@ -8,7 +8,8 @@ import { centerOf, useTheme } from '@/lib/theme'
 import { useApp } from '@/store/app'
 import { toastOk } from '@/store/ui'
 import { Button, Field, IconButton, PasswordInput, TextInput } from '@/ui/controls'
-import { Lamp, Magnetic, Wordmark } from '@/ui/effects'
+import { Magnetic, Wordmark } from '@/ui/effects'
+import { Reveal } from '@/ui/text'
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset'
 const copy: Record<Mode, { title: string; text: string; action: string }> = {
@@ -64,7 +65,6 @@ export default function Auth({ mode }: { mode: Mode }) {
   const nameError = f.username && !nameValid ? 'Use 3 to 20 letters, numbers or underscores.' : free === false ? 'That username is taken.' : null
   return (
     <div className="relative grid h-dvh overflow-y-auto lg:grid-cols-[1fr_minmax(440px,36vw)]">
-      <Lamp />
       <div className="fixed top-4 right-4 z-10"><IconButton icon={theme === 'dark' ? Moon : Sun} label={theme === 'dark' ? 'Light mode' : 'Dark mode'} size={40} onClick={(e) => set(theme === 'dark' ? 'light' : 'dark', centerOf(e.currentTarget))} /></div>
       <div className="relative flex flex-col justify-between gap-10 overflow-hidden px-6 pt-14 pb-0 sm:px-12 lg:pt-12 lg:pb-10">
         <p className="hidden items-center gap-2.5 text-[13px] font-semibold text-muted lg:flex"><img src="/icon.svg" alt="" className="size-6" />{info.name}</p>
@@ -73,14 +73,14 @@ export default function Auth({ mode }: { mode: Mode }) {
           <h2 className="sr-only">{info.name}</h2><Wordmark text={info.name.length <= 8 ? info.name : info.name.split(' ')[0].slice(0, 8)} className="wordmark -ml-1 block text-[clamp(84px,24vw,140px)] whitespace-nowrap lg:text-[clamp(110px,16vw,280px)]" />
         </div>
       </div>
-      <div className="relative grid items-center border-line bg-surface px-6 py-10 sm:px-12 lg:border-l lg:shadow-sheet">
+      <div className="sheet relative grid items-center border-line px-6 py-10 sm:px-12 lg:border-l lg:shadow-sheet">
         <m.div layout className="w-full max-w-[400px] justify-self-center overflow-hidden" transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
           <AnimatePresence mode="popLayout" initial={false}>
             <m.div key={mode + (sent ? 's' : '')} layout="position" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.14 } }} className="py-2">
-              {sent ? <><MailCheck size={30} className="tint mb-4" /><h1 className="display text-[44px]">Check your email</h1><p className="mt-2 mb-6 leading-relaxed text-muted">{sent}</p><Link to="/login" className="tint font-medium hover:underline">Back to log in</Link></>
+              {sent ? <><MailCheck size={30} className="tint mb-4" /><Reveal as="h1" className="display text-[44px]" text="Check your email" /><p className="mt-2 mb-6 leading-relaxed text-muted">{sent}</p><Link to="/login" className="tint font-medium hover:underline">Back to log in</Link></>
                 : orphan ? <><h1 className="display text-[44px]">This link has expired</h1><p className="mt-2 mb-6 text-muted">Reset links work once and only for a short time.</p><Link to="/forgot" className="tint font-medium hover:underline">Send a new link</Link></>
                 : closed ? <><h1 className="display text-[44px]">Registration is closed</h1><p className="mt-2 mb-6 text-muted">New accounts cannot be created right now.</p><Link to="/login" className="tint font-medium hover:underline">Log in instead</Link></> : <>
-                  <h1 className="display text-[44px]">{c.title}</h1><p className="mt-2 mb-9 text-muted">{c.text}</p>
+                  <Reveal as="h1" className="display text-[44px]" text={c.title} /><p className="mt-2 mb-9 text-muted">{c.text}</p>
                   <form onSubmit={submit} className="grid gap-5">
                     {mode === 'register' && <>
                       <Field label="Username" error={nameError} hint={free ? <span className="flex items-center gap-1 text-ok"><Check size={14} />Available</span> : undefined}>{(p) => <TextInput {...p} required autoFocus autoComplete="username" maxLength={20} value={f.username} onChange={(e) => patch({ username: e.target.value.toLowerCase().trim() })} />}</Field>

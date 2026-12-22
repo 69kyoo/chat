@@ -1,28 +1,22 @@
-import { useEffect, useState } from 'react'
-import { animate } from 'motion/react'
+import { useState } from 'react'
 import * as m from 'motion/react-m'
 import { Table2 } from 'lucide-react'
 import { formatDate, formatNumber, plural } from '@/lib/format'
 import { rpc } from '@/lib/supabase'
-import { reducedMotion } from '@/lib/theme'
 import { IconButton, Segments } from '@/ui/controls'
+import { Count } from '@/ui/text'
 import { Loaded, Panel, useLoad } from './shared'
 
 type Day = { day: string; messages: number; signups: number }
 type Stats = { users: number; users_week: number; messages: number; messages_day: number; active_day: number; online: number; open_reports: number; active_bans: number; daily: Day[]; top_channels: { name: string; messages: number }[] }
 
-function Count({ to }: { to: number }) {
-  const [n, setN] = useState(reducedMotion() ? to : 0)
-  useEffect(() => { if (reducedMotion()) return setN(to); const c = animate(0, to, { duration: 0.9, ease: [0.2, 0.8, 0.2, 1], onUpdate: (v) => setN(Math.round(v)) }); return () => c.stop() }, [to])
-  return <>{formatNumber(n)}</>
-}
 export function Overview() {
   const stats = useLoad(() => rpc<Stats>('admin_stats'), [])
   return <Loaded from={stats}>{(s) => (
     <div className="grid gap-8">
       <dl className="grid grid-cols-2 gap-y-6 border-t border-line pt-6 lg:grid-cols-4">
         {[['Members', s.users, `${formatNumber(s.users_week)} joined this week`], ['Active today', s.active_day, `${formatNumber(s.online)} online now`], ['Messages', s.messages, `${formatNumber(s.messages_day)} in the last 24 hours`], ['Open reports', s.open_reports, plural(s.active_bans, 'active ban')]].map(([label, n, note], i) => (
-          <div key={label} className={`grid content-start px-5 first:pl-0 ${i % 2 ? 'border-l border-line' : ''} lg:border-l lg:first:border-l-0`}><dt className="order-2 text-[15px] font-semibold">{label}</dt><dd className="num order-1 text-[clamp(48px,5vw,72px)] leading-none font-[760] tracking-[-.03em]"><Count to={n as number} /></dd><dd className="order-3 text-[13px] text-faint">{note}</dd></div>))}
+          <div key={label} className={`grid content-start px-5 first:pl-0 ${i % 2 ? 'border-l border-line' : ''} lg:border-l lg:first:border-l-0`}><dt className="order-2 text-[15px] font-semibold">{label}</dt><dd className="num order-1 text-[clamp(48px,5vw,72px)] leading-none font-[760] tracking-[-.03em]"><Count format={formatNumber} value={n as number} /></dd><dd className="order-3 text-[13px] text-faint">{note}</dd></div>))}
       </dl>
       <Daily days={s.daily} />
       <Panel className="py-6"><h2 className="display text-[28px]">Busiest channels</h2><p className="mb-4 text-[13px] text-faint">Messages in the last 30 days</p>

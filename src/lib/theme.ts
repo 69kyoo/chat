@@ -35,3 +35,15 @@ export function applyAccent(accent: string) {
   document.documentElement.style.setProperty('--accent', accent)
   try { localStorage.setItem('chat-accent', accent) } catch { /* private mode */ }
 }
+
+/** "Background motion" on this device. Off holds the room's light still; it is kept before and after sign-in. */
+const ambientStored = () => { try { return localStorage.getItem('chat-ambient') !== 'off' } catch { return true } }
+export const useAmbient = create<{ on: boolean; set: (on: boolean) => void }>((set) => ({
+  on: ambientStored(),
+  set(on) { try { localStorage.setItem('chat-ambient', on ? 'on' : 'off') } catch { /* private mode */ } document.documentElement.dataset.ambient = on ? 'on' : 'off'; set({ on }) },
+}))
+if (typeof document !== 'undefined') {
+  document.documentElement.dataset.ambient = ambientStored() ? 'on' : 'off'
+  // A tab nobody is looking at keeps its light still.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) document.documentElement.dataset.hidden = ''; else delete document.documentElement.dataset.hidden })
+}

@@ -6,6 +6,7 @@ import { Shell } from './layout/Shell'
 import ChannelPage from './chat/ChannelPage'
 import { Dialogs } from './ui/dialogs'
 import { Toasts, TooltipLayer } from './ui/overlays'
+import { Atmosphere } from './ui/atmosphere'
 
 const Auth = lazy(() => import('./pages/Auth')), Profile = lazy(() => import('./pages/Profile')), Settings = lazy(() => import('./pages/Settings')), Admin = lazy(() => import('./pages/admin/Admin')), Desk = lazy(() => import('./pages/Desk')), Saved = lazy(() => import('./pages/Saved'))
 import { Suspense } from 'react'
@@ -48,4 +49,7 @@ function Screens() {
 /** Sends people who just signed in to the page they first asked for. */
 function AfterSignIn() { const from = (useLocation().state as { from?: string } | null)?.from; return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : '/'} replace /> }
 
-export const App = () => <Boundary><Screens /><Dialogs /><Toasts /><TooltipLayer /></Boundary>
+/** One room for the whole app, so the light carries on from signing in to every page after. */
+function World() { const { pathname } = useLocation(); return <Atmosphere section={authPaths.includes(pathname) ? 'auth' : pathname.split('/')[1]} /> }
+
+export const App = () => <Boundary><World /><Screens /><Dialogs /><Toasts /><TooltipLayer /></Boundary>

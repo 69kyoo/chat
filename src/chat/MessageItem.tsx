@@ -29,7 +29,7 @@ export function RichText({ message, openCard }: { message: Message; openCard?: O
     mention: (name) => {
       if (name === 'everyone') return message.mentions_everyone ? <span className="tint tint-bg rounded-md px-1 font-medium">@everyone</span> : null
       const p = mentioned.find((x) => x.username === name)
-      return p ? <button type="button" onClick={(e) => openCard?.(p, e.currentTarget)} style={{ '--c': p.accent } as React.CSSProperties} className={cx('tint rounded-[5px] px-0.5 font-semibold underline decoration-[color-mix(in_oklab,var(--c)_50%,transparent)] decoration-2 underline-offset-[3px] transition-colors hover:bg-[color-mix(in_oklab,var(--c)_14%,transparent)]', p.id === me?.id && 'font-bold')}>@{p.display_name}</button> : null
+      return p ? <button type="button" onClick={(e) => openCard?.(p, e.currentTarget)} style={{ '--c': p.accent } as React.CSSProperties} className={cx('tint rounded-[5px] px-0.5 font-semibold underline decoration-[color-mix(in_oklab,var(--c)_50%,transparent)] decoration-2 underline-offset-[3px] transition-colors hover:bg-[color-mix(in_oklab,var(--c)_14%,transparent)]', p.id === me?.id && 'mention-me font-bold')}>@{p.display_name}</button> : null
     },
     channel: (slug) => (channels.some((c) => c.slug === slug) ? <Link to={`/c/${slug}`} className="tint tint-bg rounded-md px-1 font-medium">#{slug}</Link> : null),
   }), [message.content, message.mentions_everyone, key, channels, me?.id, openCard]) // eslint-disable-line
@@ -105,7 +105,7 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
     canDelete && { label: 'Delete', icon: Trash2, danger: true, run: remove },
   ]
   const show = more.open || emoji.open || touched
-  const name = author?.display_name ?? 'Deleted member', about = (e: React.MouseEvent<HTMLElement>) => openCard(author, e.currentTarget)
+  const name = author?.display_name ?? (msg.author_id ? 'Someone' : 'Deleted member'), about = (e: React.MouseEvent<HTMLElement>) => openCard(author, e.currentTarget)
   const nameStyle = { '--c': author?.accent ?? 'var(--faint)' } as React.CSSProperties
   return (
     <m.div ref={row} id={`m-${msg.id}`} role="article" aria-label={`${name}, ${formatTime(msg.created_at)}`} data-tools={show || undefined}
@@ -117,7 +117,7 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
         {grouped ? <time dateTime={msg.created_at} className="num pt-[3px] text-[11.5px] text-faint opacity-0 transition-opacity group-hover:opacity-100">{formatTime(msg.created_at)}</time> : (
           <div className="flex min-w-0 items-start gap-2.5">
             <div className="grid min-w-0 justify-items-end pt-px text-right leading-tight">
-              {msg.author_id ? <button type="button" onClick={about} style={nameStyle} className="tint max-w-full truncate text-[14.5px] font-bold hover:underline">{name}</button> : <span className="text-[14.5px] font-semibold text-muted">{name}</span>}
+              {msg.author_id && !author ? <span aria-hidden className="skeleton mt-1 mb-0.5 h-3.5 w-20" /> : msg.author_id ? <button type="button" onClick={about} style={nameStyle} className="tint max-w-full truncate text-[14.5px] font-bold hover:underline">{name}</button> : <span className="text-[14.5px] font-semibold text-muted">{name}</span>}
               <span className="mt-0.5 flex items-center gap-1.5"><RoleBadge roleId={author?.role_id} compact />{msg.pinned_at && <Pin size={11} className="tint shrink-0" aria-label="Pinned" />}{saved && <BookmarkCheck size={11} className="tint shrink-0" aria-label="Saved" />}<time dateTime={msg.created_at} data-tip={formatFull(msg.created_at)} className="num text-[11.5px] text-faint">{formatTime(msg.created_at)}</time></span>
             </div>
             <button type="button" aria-label={`About ${author?.display_name ?? 'this member'}`} onClick={about} className="mt-0.5 hidden shrink-0 rounded-[8px] transition-transform duration-200 ease-out hover:scale-105 active:scale-95 lg:block"><Avatar profile={author} size={32} /></button>
@@ -128,7 +128,7 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
         {!grouped && (
           <div className="mb-0.5 flex min-w-0 items-center gap-2 leading-snug sm:hidden">
             <button type="button" aria-label={`About ${author?.display_name ?? 'this member'}`} onClick={about} className="shrink-0 rounded-[7px]"><Avatar profile={author} size={26} /></button>
-            {msg.author_id ? <button type="button" onClick={about} style={nameStyle} className="tint min-w-0 truncate font-bold">{name}</button> : <span className="font-semibold text-muted">{name}</span>}
+            {msg.author_id && !author ? <span aria-hidden className="skeleton mt-1 mb-0.5 h-3.5 w-20" /> : msg.author_id ? <button type="button" onClick={about} style={nameStyle} className="tint min-w-0 truncate font-bold">{name}</button> : <span className="font-semibold text-muted">{name}</span>}
             <RoleBadge roleId={author?.role_id} compact /><time dateTime={msg.created_at} className="num shrink-0 text-xs text-faint">{formatTime(msg.created_at)}</time>
             {msg.pinned_at && <Pin size={12} className="tint shrink-0" aria-label="Pinned" />}
           </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
+import { Count, Reveal } from '@/ui/text'
 import { CalendarDays, Clock, Ellipsis, Pencil } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { formatDate, formatNumber, plural, timeAgo } from '@/lib/format'
@@ -35,7 +36,7 @@ export default function ProfilePage() {
           <div className="flex flex-1 justify-end gap-2 pb-2">{self && <Button icon={Pencil} onClick={() => navigate('/settings/profile')}>Edit profile</Button>}<IconButton icon={Ellipsis} label="More" size={40} aria-haspopup="menu" className="border border-line-strong" onClick={menu.toggle} /></div>
         </m.div>
         <m.div variants={v} className="mt-6">
-          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="tint display text-[clamp(52px,8vw,104px)] break-words">{p.display_name}</span><RoleBadge roleId={p.role_id} always /></h1>
+          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-2"><Reveal by="char" delay={0.1} className="tint display text-[clamp(52px,8vw,104px)] break-words" text={p.display_name} /><RoleBadge roleId={p.role_id} always /></h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-muted"><span className="font-semibold text-text">@{p.username}</span><span className="flex items-center gap-2"><PresenceDot state={presence} size={10} />{presenceLabel[presence]}</span>{p.status && <span className="font-medium text-text">“{p.status}”</span>}<span className="flex items-center gap-2"><CalendarDays size={15} />Joined {formatDate(p.created_at)}</span>{data.last_seen_at && presence === 'offline' && <span className="flex items-center gap-2"><Clock size={15} />Last seen {timeAgo(data.last_seen_at)}</span>}</p>
         </m.div>
         {(data.banned || data.timeout_until) && <p className="mt-6 border-l-4 border-danger py-1 pl-4 text-sm font-medium text-danger">{data.banned ? 'This member is banned.' : `Timed out until ${new Date(data.timeout_until!).toLocaleString()}.`}</p>}
@@ -45,7 +46,7 @@ export default function ProfilePage() {
           </m.section>
           <m.section variants={v} aria-label="Activity">
             {a ? <>
-              <dl className="mb-7 grid grid-cols-3 border-y border-line py-4">{[['Messages', a.messages], ['Threads', a.threads], ['Reactions received', a.reactions]].map(([l, n], i) => <div key={l} className={`grid content-start ${i ? 'border-l border-line pl-4' : ''}`}><dd className="num text-[34px] leading-none font-[760]">{formatNumber(n as number)}</dd><dt className="mt-1 text-[13px] leading-tight text-faint">{l}</dt></div>)}</dl>
+              <dl className="mb-7 grid grid-cols-3 border-y border-line py-4">{[['Messages', a.messages], ['Threads', a.threads], ['Reactions received', a.reactions]].map(([l, n], i) => <div key={l} className={`grid content-start ${i ? 'border-l border-line pl-4' : ''}`}><dd className="num text-[34px] leading-none font-[760]"><Count value={n as number} format={formatNumber} /></dd><dt className="mt-1 text-[13px] leading-tight text-faint">{l}</dt></div>)}</dl>
               <h2 className="quiet-label mb-3">Last 12 weeks</h2><Lights days={a.days} /></>
               : <p className="text-sm text-muted">{p.display_name} keeps their activity private.</p>}
           </m.section>

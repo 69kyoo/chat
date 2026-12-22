@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import * as m from 'motion/react-m'
+import { Count, Roll, Swap } from '@/ui/text'
 import { Bookmark, Hash, Keyboard, Lock, LogOut, Megaphone, MessagesSquare, Monitor, Moon, PenLine, Plus, Search, Settings, ShieldCheck, Smile, Sun, UserRound } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { cx } from '@/lib/format'
@@ -70,7 +71,7 @@ export function Sidebar({ id }: { id: string }) {
   return (
     <nav aria-label="Main" className="flex h-full flex-col" onPointerMove={(e) => { if (track && e.pointerType === 'mouse') y.set(e.clientY) }} onPointerLeave={() => y.set(-9999)}>
       <header className="flex items-start justify-between gap-2 pt-5 pr-3 pb-4 pl-5">
-        <Link to="/" aria-label={`${platform.name}, home`} className="min-w-0 pt-1"><Wordmark text={platform.name.length <= 10 ? platform.name : platform.name.slice(0, 10)} className="wordmark block truncate text-[30px]" /></Link>
+        <Link to="/" aria-label={`${platform.name}, home`} className="min-w-0 pt-1"><Wordmark text={platform.name.length <= 10 ? platform.name : platform.name.slice(0, 10)} className="wordmark -mt-3 block truncate pt-3 text-[30px]" /></Link>
         <NotificationBell />
       </header>
       <button type="button" onClick={() => useUi.setState({ search: true, drawer: null })} className="group mx-5 mb-6 flex h-10 items-center gap-2.5 border-b border-line-strong text-left text-[15px] text-faint transition-colors hover:border-text hover:text-text">
@@ -95,11 +96,11 @@ export function Sidebar({ id }: { id: string }) {
 /** The two places that belong to you, above the rooms. */
 function Places() {
   const saved = usePersonal((s) => s.savedIds.size), waiting = useApp((s) => s.channels.filter((c) => c.unread || c.mentions).length)
-  const place = ({ isActive }: { isActive: boolean }) => cx('relative flex h-9 items-center gap-2.5 pl-5 text-[15px] transition-colors', isActive ? 'font-bold text-text' : 'text-muted hover:text-text')
+  const place = ({ isActive }: { isActive: boolean }) => cx('group relative flex h-9 items-center gap-2.5 pl-5 text-[15px] transition-colors', isActive ? 'font-bold text-text' : 'text-muted hover:text-text')
   return (
     <div className="mb-5 grid">
-      <NavLink to="/" end className={place}>{({ isActive }) => <>{isActive && <m.span layoutId="place" transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}Desk{waiting > 0 && <span className="num text-[12px] font-semibold text-faint">{waiting} waiting</span>}</>}</NavLink>
-      <NavLink to="/saved" className={place}>{({ isActive }) => <>{isActive && <m.span layoutId="place" transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}Saved{saved > 0 && <span className="num text-[12px] font-semibold text-faint">{saved}</span>}</>}</NavLink>
+      <NavLink to="/" end className={place}>{({ isActive }) => <>{isActive && <m.span layoutId="place" transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}<Roll>Desk</Roll>{waiting > 0 && <span className="num text-[12px] font-semibold text-faint"><Count value={waiting} /> waiting</span>}</>}</NavLink>
+      <NavLink to="/saved" className={place}>{({ isActive }) => <>{isActive && <m.span layoutId="place" transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}<Roll>Saved</Roll>{saved > 0 && <span className="num text-[12px] font-semibold text-faint"><Count value={saved} /></span>}</>}</NavLink>
     </div>
   )
 }
@@ -112,7 +113,7 @@ function Me() {
     <div className="mx-3 mt-2 mb-3 flex items-center gap-1 border-t border-line pt-3" style={{ '--c': me!.accent } as React.CSSProperties}>
       <button type="button" aria-haspopup="menu" aria-expanded={menu.open} onClick={menu.toggle} className="glow flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-1.5 text-left transition-colors hover:bg-hover">
         <span className="relative"><Avatar profile={me!} size={34} /><span className="absolute -right-1 -bottom-1"><PresenceDot state={state} size={11} ring="var(--bg)" /></span></span>
-        <span className="grid min-w-0 leading-tight"><span className="truncate text-sm font-bold">{me!.display_name}</span><span className="truncate text-xs text-faint">{me!.status || presenceLabel[state]}</span></span>
+        <span className="grid min-w-0 leading-tight"><span className="truncate text-sm font-bold">{me!.display_name}</span><Swap className="text-xs text-faint">{me!.status || presenceLabel[state]}</Swap></span>
       </button>
       <button type="button" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} data-tip={theme === 'dark' ? 'Day' : 'Night'} onClick={(e) => set(theme === 'dark' ? 'light' : 'dark', centerOf(e.currentTarget))}
         className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-control text-muted transition-colors hover:bg-hover hover:text-text">

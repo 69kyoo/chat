@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
+import { Swap } from '@/ui/text'
 import { ArrowLeft, Lock, LockOpen, Menu as MenuIcon, MessageSquare, Pin, PinOff, Search, SlidersHorizontal, SquarePen, Trash2, Users } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { cx, formatNumber, timeAgo } from '@/lib/format'
@@ -51,8 +52,8 @@ export default function ChannelPage() {
         {threadId && <IconButton icon={ArrowLeft} label={`Back to ${channel.name}`} className="-ml-2" onClick={() => navigate(`/c/${channel.slug}`)} />}
         <div className="grid min-w-0 flex-1">
           {threadId && <Link to={`/c/${channel.slug}`} className="w-fit truncate text-[13px] font-semibold text-faint hover:text-text">{channel.name}</Link>}
-          <h1 className="display flex min-w-0 items-center gap-2 text-[30px]"><span className="truncate">{threadId ? thread?.title ?? '…' : channel.name}</span>{!threadId && channel.is_private && <Lock size={16} strokeWidth={2.4} aria-label="Private" className="shrink-0 text-faint" />}{!threadId && channel.is_locked && <Icon size={16} strokeWidth={2.4} aria-label="Announcements only" className="shrink-0 text-faint" />}</h1>
-          {!threadId && channel.topic && <p className="truncate text-[13.5px] text-muted">{channel.topic}</p>}
+          <h1 className="display flex min-w-0 items-center gap-2 text-[30px]"><Swap className="min-w-0">{threadId ? thread?.title ?? '…' : channel.name}</Swap>{!threadId && channel.is_private && <Lock size={16} strokeWidth={2.4} aria-label="Private" className="shrink-0 text-faint" />}{!threadId && channel.is_locked && <Icon size={16} strokeWidth={2.4} aria-label="Announcements only" className="shrink-0 text-faint" />}</h1>
+          {!threadId && channel.topic && <p className="grid text-[13.5px] text-muted"><Swap>{channel.topic}</Swap></p>}
         </div>
         {thread && <ThreadTools thread={thread} slug={channel.slug} />}
         {moderate && !threadId && <IconButton icon={SlidersHorizontal} label="Moderate channel" onClick={() => useUi.getState().open({ type: 'moderate-channel', channel })} />}

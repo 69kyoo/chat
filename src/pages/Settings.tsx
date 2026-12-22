@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
+import { Reveal } from '@/ui/text'
 import { Bell, Eye, ImagePlus, KeyRound, LogOut, Monitor, Moon, Palette, Sun, Trash2, UserRound } from 'lucide-react'
 import { Navigate, NavLink, useNavigate, useParams } from 'react-router'
 import { cx, formatDate } from '@/lib/format'
 import { removePicture, uploadPicture } from '@/lib/image'
 import { spring } from '@/lib/motion'
 import { supabase } from '@/lib/supabase'
-import { useTheme, type ThemePref } from '@/lib/theme'
+import { useAmbient, useTheme, type ThemePref } from '@/lib/theme'
 import type { Profile, Settings as Prefs } from '@/lib/types'
 import { saveProfile, saveSettings, signOut, useApp, useCan } from '@/store/app'
 import { setDensity, usePersonal } from '@/store/personal'
@@ -27,7 +28,7 @@ export function TabbedPage({ title, base, tabs: list, current, children, wide }:
     <div className="scroll-area h-full">
       <div className={cx('mx-auto grid gap-x-12 px-4 pt-6 pb-16 sm:px-8 md:grid-cols-[220px_minmax(0,1fr)] md:pt-10', wide ? 'max-w-[1320px]' : 'max-w-6xl')}>
         <header className="md:sticky md:top-10 md:self-start">
-          <div className="flex items-center gap-2"><MobileNav /><h1 className="display text-[36px] md:text-[34px] lg:text-[40px]">{title}</h1></div>
+          <div className="flex items-center gap-2"><MobileNav /><Reveal as="h1" by="char" className="display text-[36px] md:text-[34px] lg:text-[40px]" text={title} /></div>
           <nav aria-label={title} className="-mx-4 mt-4 mb-8 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] md:mx-0 md:mt-8 md:mb-0 md:grid md:gap-0 md:border-0 md:px-0">
             {list.map((t) => <NavLink key={t.id} to={`${base}/${t.id}`} replace className={cx('relative flex h-10 shrink-0 items-center gap-2 px-2 text-[15px] whitespace-nowrap transition-colors md:h-9 md:pl-4 md:text-[17px]', t.id === current ? 'font-bold text-text' : 'font-medium text-muted hover:text-text')}>
               {t.label}{!!t.badge && <span className="mark tint">{t.badge}</span>}
@@ -85,9 +86,12 @@ function PictureButton({ label, has, busy, onPick }: { label: string; has: boole
   )
 }
 function AppearanceTab() {
-  const { pref, set } = useTheme(), density = usePersonal((x) => x.density)
+  const { pref, set } = useTheme(), density = usePersonal((x) => x.density), ambient = useAmbient()
   return <>
     <Section title="Theme" text="System follows the setting of your device."><Segments<ThemePref> label="Theme" className="justify-self-start" value={pref} onChange={(v, el) => { const r = el.getBoundingClientRect(); set(v, { x: r.left + r.width / 2, y: r.top + r.height / 2 }) }} options={[{ value: 'system', label: 'System', icon: Monitor }, { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }]} /><p className="text-sm text-muted">Animations follow your device too. Turn on “reduce motion” there to switch them off here.</p></Section>
+    <Section title="Motion" text="The light in the background drifts slowly and follows your cursor. Turn it off to hold it still. Your device's reduced motion setting always turns it off.">
+      <Switch label="Background motion" hint="Drifting light, dust and the lamp around the cursor." checked={ambient.on} onChange={ambient.set} />
+    </Section>
     <Section title="Spacing" text="Compact fits more messages on screen. This choice stays on this device.">
       <Segments<'comfortable' | 'compact'> label="Spacing" className="justify-self-start" value={density} onChange={setDensity} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
       <div aria-hidden className="mt-5 grid max-w-md rounded-[10px] border border-line px-4 py-3">{['Morning! Coffee is on.', 'Thanks, on my way.', 'See you at ten.'].map((t, i) => <p key={t} className={cx('grid grid-cols-[64px_1fr] gap-3 text-[14px] transition-[padding] duration-300', density === 'compact' ? 'py-0.5' : 'py-1.5')}><b className="tint text-right text-[13px]" style={{ '--c': ['#ffc061', '#73b8ff', '#f28cbd'][i] } as React.CSSProperties}>{['Mira', 'Tom', 'Lena'][i]}</b>{t}</p>)}</div>

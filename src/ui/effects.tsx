@@ -3,6 +3,7 @@ import { useMotionValue, useSpring, useTransform, type MotionValue } from 'motio
 import * as m from 'motion/react-m'
 import { finePointer } from '@/lib/pointer'
 import { reducedMotion } from '@/lib/theme'
+import { Reveal } from './text'
 
 /** Leans a few pixels toward the cursor. */
 export function Magnetic({ children, strength = 0.22, className }: { children: ReactNode; strength?: number; className?: string }) {
@@ -19,22 +20,6 @@ export function Tilt({ children, max = 5, className }: { children: ReactNode; ma
   return (
     <m.div className={className} style={{ rotateX, rotateY, transformPerspective: 900 }} onPointerLeave={() => { px.set(0); py.set(0) }}
       onPointerMove={(e) => { if (e.pointerType !== 'mouse' || reducedMotion()) return; const r = e.currentTarget.getBoundingClientRect(); px.set((e.clientX - r.left) / r.width - 0.5); py.set((e.clientY - r.top) / r.height - 0.5) }}>{children}</m.div>
-  )
-}
-
-/** One soft light that follows the cursor. It only shows at night (--lamp is 0 by day). Only transforms are animated. */
-export function Lamp() {
-  const x = useSpring(typeof innerWidth === 'number' ? innerWidth * 0.55 : 0, { stiffness: 40, damping: 18 }), y = useSpring(160, { stiffness: 40, damping: 18 })
-  useEffect(() => {
-    if (!finePointer() || reducedMotion()) return
-    const move = (e: PointerEvent) => { x.set(e.clientX); y.set(e.clientY) }
-    addEventListener('pointermove', move, { passive: true })
-    return () => removeEventListener('pointermove', move)
-  }, [x, y])
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ opacity: 'var(--lamp)', transition: 'opacity .6s' }}>
-      <m.div className="absolute -top-[300px] -left-[300px] size-[600px] rounded-full" style={{ x, y, opacity: 0.07, background: 'radial-gradient(closest-side, var(--accent), transparent)' }} />
-    </div>
   )
 }
 
@@ -74,7 +59,7 @@ export function Empty({ title, text, children }: { title: string; text?: string;
   return (
     <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto grid max-w-sm justify-items-center gap-3 px-6 py-14 text-center">
       <div className="mb-3"><MarginMark /></div>
-      <h2 className="display text-[26px]">{title}</h2>{text && <p className="text-sm leading-relaxed text-muted">{text}</p>}{children && <div className="mt-2">{children}</div>}
+      <Reveal as="h2" className="display text-[26px]" text={title} delay={0.1} />{text && <p className="text-sm leading-relaxed text-muted">{text}</p>}{children && <div className="mt-2">{children}</div>}
     </m.div>
   )
 }
