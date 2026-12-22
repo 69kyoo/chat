@@ -9,7 +9,7 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 
 function paint(theme: 'light' | 'dark') {
   document.documentElement.dataset.theme = theme
-  document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = theme === 'dark' ? '#0c171c' : '#e4ebea'
+  document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = theme === 'dark' ? '#0e1017' : '#e7e9e3'
 }
 
 export const useTheme = create<{ pref: ThemePref; theme: 'light' | 'dark'; set: (pref: ThemePref, from?: { x: number; y: number }) => void }>((set, get) => ({

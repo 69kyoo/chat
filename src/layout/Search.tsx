@@ -17,7 +17,7 @@ function Marked({ text, q }: { text: string; q: string }) {
   const i = text.toLowerCase().indexOf(q.toLowerCase())
   if (i < 0) return <>{text}</>
   const from = Math.max(0, i - 40)
-  return <>{from > 0 && '…'}{text.slice(from, i)}<mark className="rounded bg-[color-mix(in_oklab,var(--accent)_34%,transparent)] text-inherit">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length, i + 140)}</>
+  return <>{from > 0 && '…'}{text.slice(from, i)}<mark className="rounded-[3px] bg-[color-mix(in_oklab,var(--accent)_34%,transparent)] font-semibold text-text">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length, i + 140)}</>
 }
 
 export function SearchPalette() {
@@ -43,7 +43,7 @@ export function SearchPalette() {
     return () => { on = false; clearTimeout(t) }
   }, [term, here, current?.id]) // eslint-disable-line
   const hits: Hit[] = [
-    ...(here ? [] : channels.filter((c) => !term || c.name.includes(term.toLowerCase())).slice(0, term ? 4 : 8)).map((c) => { const Icon = channelIcon(c); return { id: c.id, to: `/c/${c.slug}`, group: 'Channels', node: <><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-hover text-muted"><Icon size={16} /></span><span className="font-medium">{c.name}</span><span className="truncate text-[13px] text-faint">{c.topic}</span></> } }),
+    ...(here ? [] : channels.filter((c) => !term || c.name.includes(term.toLowerCase())).slice(0, term ? 4 : 8)).map((c) => { const Icon = channelIcon(c); return { id: c.id, to: `/c/${c.slug}`, group: 'Channels', node: <><span className="grid size-8 shrink-0 place-items-center rounded-[7px] bg-hover text-muted"><Icon size={16} /></span><span className="text-[19px] font-semibold [font-stretch:80%]">{c.name}</span><span className="truncate text-[13px] text-faint">{c.topic}</span></> } }),
     ...people.map((p) => ({ id: p.id, to: `/u/${p.username}`, group: 'People', node: <><Avatar profile={p} size={32} /><span className="font-medium">{p.display_name}</span><span className="text-[13px] text-faint">@{p.username}</span></> })),
     ...messages.map((x) => { const c = channels.find((y) => y.id === x.channel_id); return { id: x.id, to: `/c/${c?.slug}${x.thread_id ? `/t/${x.thread_id}` : ''}?m=${x.id}`, group: 'Messages', node: <><Avatar profile={byId[x.author_id ?? '']} size={32} /><span className="grid min-w-0 flex-1"><span className="flex gap-2 text-[13px]"><b className="font-semibold">{byId[x.author_id ?? '']?.display_name ?? 'Deleted member'}</b><span className="text-faint">{c?.name}, {timeAgo(x.created_at)}</span></span><span className="truncate text-sm text-muted"><Marked text={x.content.replace(/\s+/g, ' ')} q={term} /></span></span></> } }),
   ]
@@ -51,16 +51,16 @@ export function SearchPalette() {
   useEffect(() => { list.current?.querySelector(`[data-i="${index}"]`)?.scrollIntoView({ block: 'nearest' }) }, [index])
   return createPortal(
     <ModalFrame title="Search" onClose={close} width={620} top>
-      <div className="flex items-center gap-3 border-b border-line px-5">
+      <div className="flex items-center gap-3 border-b border-line pr-5 pl-7">
         {busy ? <LoaderCircle size={19} className="animate-spin text-faint" /> : <Search size={19} className="text-faint" />}
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages, people and channels" role="combobox" aria-expanded aria-controls="hits" aria-activedescendant={hits[index] && `hit-${index}`} aria-label="Search" className="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-faint"
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages, people and channels" role="combobox" aria-expanded aria-controls="hits" aria-activedescendant={hits[index] && `hit-${index}`} aria-label="Search" className="h-16 flex-1 bg-transparent text-[22px] font-medium tracking-[-.01em] outline-none placeholder:text-faint placeholder:font-normal"
           onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setIndex((i) => Math.min(hits.length - 1, i + 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => Math.max(0, i - 1)) } else if (e.key === 'Enter') go(hits[index]) }} />
-        {current && <button type="button" aria-pressed={here} onClick={() => setHere(!here)} className={cx('h-8 shrink-0 rounded-lg border px-2.5 text-[13px] font-medium transition-colors', here ? 'tint tint-bg border-transparent' : 'border-line text-muted hover:text-text')}>Only in {current.name}</button>}
+        {current && <button type="button" aria-pressed={here} onClick={() => setHere(!here)} className={cx('h-8 shrink-0 rounded-[7px] border px-2.5 text-[13px] font-semibold transition-colors', here ? 'border-transparent bg-text text-surface' : 'border-line-strong text-muted hover:text-text')}>Only in {current.name}</button>}
       </div>
       <div ref={list} id="hits" role="listbox" aria-label="Results" className="scroll-area max-h-[min(460px,56vh)] p-2">
         {hits.map((h, i) => (
-          <div key={h.id}>{h.group !== hits[i - 1]?.group && <p className="px-3 pt-2.5 pb-1 text-[13px] font-medium text-faint">{h.group}</p>}
-            <div id={`hit-${i}`} data-i={i} role="option" aria-selected={i === index} onPointerMove={() => setIndex(i)} onClick={() => go(h)} className={cx('flex items-center gap-3 rounded-xl px-3 py-2 text-sm', i === index && 'bg-hover')}>{h.node}{i === index && <CornerDownLeft size={15} className="ml-auto shrink-0 text-faint" />}</div></div>
+          <div key={h.id}>{h.group !== hits[i - 1]?.group && <p className="quiet-label px-3 pt-3 pb-1">{h.group}</p>}
+            <div id={`hit-${i}`} data-i={i} role="option" aria-selected={i === index} onPointerMove={() => setIndex(i)} onClick={() => go(h)} className={cx('relative flex items-center gap-3 rounded-[8px] px-3 py-2 text-sm transition-colors', i === index && 'bg-press')}>{i === index && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent" />}{h.node}{i === index && <CornerDownLeft size={15} className="ml-auto shrink-0 text-faint" />}</div></div>
         ))}
         {error ? <p className="px-3 py-8 text-center text-sm text-danger">{error}</p> : term.length >= 2 && !busy && !hits.length && <p className="px-3 py-10 text-center text-sm text-muted">Nothing matches “{term}”. Try a shorter word.</p>}
       </div>

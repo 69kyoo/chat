@@ -8,7 +8,7 @@ import { needProfiles, putProfiles, useProfiles } from '@/store/profiles'
 import { attempt, toastError } from '@/store/ui'
 import { IconButton } from '@/ui/controls'
 import { Popover } from '@/ui/overlays'
-import { Avatar, RoleBadge, UserAvatar, UserName } from '@/ui/people'
+import { RoleBadge, UserAvatar, UserName, Avatar } from '@/ui/people'
 import { useUserCard } from '@/layout/user'
 import { RichText } from './MessageItem'
 
@@ -20,11 +20,11 @@ export function PinnedPanel({ channel, thread, anchor, onClose, onJump }: { chan
   }, [channel.id, thread])
   return (
     <Popover anchor={anchor} onClose={onClose} align="end" label="Pinned messages" className="w-[380px] max-w-[calc(100vw-20px)]">
-      <h2 className="border-b border-line px-4 py-3 font-semibold">Pinned messages</h2>
+      <h2 className="display border-b border-line px-4 pt-4 pb-3 text-[24px]">Pinned</h2>
       <div className="scroll-area grid max-h-[60vh] gap-1 p-1.5">
-        {!list ? <div className="skeleton m-2 h-16" /> : !list.length ? <p className="px-6 py-10 text-center text-sm text-muted"><Pin size={20} className="tint mx-auto mb-3" />Nothing is pinned here yet.</p>
+        {!list ? <div className="skeleton m-2 h-16" /> : !list.length ? <p className="px-6 py-10 text-center text-sm text-muted"><Pin size={20} className="tint mx-auto mb-3" />Nothing is pinned here yet. Moderators pin messages worth keeping.</p>
           : list.map((x) => (
-            <div key={x.id} className="group flex gap-3 rounded-xl p-2.5 hover:bg-hover"><UserAvatar id={x.author_id} size={32} />
+            <div key={x.id} className="group flex gap-3 rounded-[9px] p-2.5 hover:bg-hover"><UserAvatar id={x.author_id} size={32} />
               <div className="min-w-0 flex-1 text-sm"><Author id={x.author_id} date={x.created_at} /><div className="line-clamp-4 break-words whitespace-pre-wrap"><RichText message={x} /></div>
                 <button type="button" onClick={() => onJump(x)} className="tint mt-1 text-[13px] font-medium hover:underline">Show in conversation</button></div>
               {manage && <IconButton icon={PinOff} label="Unpin" size={30} iconSize={15} onClick={() => void attempt(async () => { await rpc('set_pinned', { p_message: x.id, p_pinned: false }); setList((l) => l!.filter((y) => y.id !== x.id)) })} />}
@@ -54,11 +54,22 @@ export function MembersPanel({ channel }: { channel: Channel }) {
     return [...staff.map((r) => ({ name: r.name, list: online.filter((p) => p.role_id === r.id) })), { name: 'Online', list: online.filter((p) => p.role_id === 'user') }, { name: 'Offline', list: all.filter((p) => !presence[p.id]) }].filter((g) => g.list.length)
   }, [ids, presence, byId, roles, channel.is_private])
   return (
-    <aside aria-label="Members" className="scroll-area h-full w-[248px] px-2.5 py-4">
-      {!ids ? [0, 1, 2, 3, 4].map((i) => <div key={i} className="flex items-center gap-3 px-2 py-2"><div className="skeleton size-8" /><div className="skeleton h-3.5 w-28" /></div>)
+    <aside aria-label="Room notes" className="scroll-area h-full w-[288px] max-w-full px-5 py-6">
+      <section className="mb-7">
+        <h2 className="quiet-label">About this room</h2>
+        <p className="display mt-1 text-[28px] break-words">{channel.name}</p>
+        {channel.topic && <p className="mt-1.5 text-sm leading-relaxed text-muted">{channel.topic}</p>}
+        <ul className="mt-3 grid gap-1 text-[13px] text-faint">
+          <li>{channel.kind === 'forum' ? 'Threads, each with its own conversation' : 'One running conversation'}</li>
+          {channel.is_private && <li>Private: only invited people can see it</li>}
+          {channel.is_locked && <li>Only moderators can write here</li>}
+          {channel.slow_mode_seconds > 0 && <li>Slow mode is on</li>}
+        </ul>
+      </section>
+      {!ids ? [0, 1, 2, 3, 4].map((i) => <div key={i} className="flex items-center gap-3 py-2"><div className="skeleton size-8" /><div className="skeleton h-3.5 w-28" /></div>)
         : groups.map((g) => (
-          <section key={g.name} className="mb-4"><h3 className="px-2 pb-1 text-[13px] font-medium text-faint">{g.name} <span className="num">{g.list.length}</span></h3>
-            {g.list.map((p) => <button key={p.id} type="button" onClick={(e) => open(p, e.currentTarget)} style={{ '--c': p.accent } as React.CSSProperties} className={cx('glow flex w-full items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm transition-[opacity,background-color] hover:bg-hover hover:opacity-100', !presence[p.id] && 'opacity-55')}><Avatar profile={p} size={32} status={!!presence[p.id]} /><UserName profile={p} className="font-medium" /><RoleBadge roleId={p.role_id} compact /></button>)}
+          <section key={g.name} className="mb-5"><h3 className="quiet-label flex items-baseline justify-between border-b border-line pb-1.5">{g.name}<span className="num">{g.list.length}</span></h3>
+            <div className="mt-1.5 grid">{g.list.map((p) => <button key={p.id} type="button" onClick={(e) => open(p, e.currentTarget)} style={{ '--c': p.accent } as React.CSSProperties} className={cx('glow -mx-2 flex items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm transition-[opacity,background-color] hover:bg-hover hover:opacity-100', !presence[p.id] && 'opacity-55')}><Avatar profile={p} size={30} status={!!presence[p.id]} /><span className="tint min-w-0 flex-1 truncate font-semibold">{p.display_name}</span><RoleBadge roleId={p.role_id} compact /></button>)}</div>
           </section>))}
       {card}
     </aside>

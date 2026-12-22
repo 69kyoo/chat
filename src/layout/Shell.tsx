@@ -6,12 +6,12 @@ import { useLocation, useOutlet } from 'react-router'
 import { useApp } from '@/store/app'
 import { useUi } from '@/store/ui'
 import { soft } from '@/lib/motion'
-import { Ambient } from '@/ui/effects'
+import { Lamp, Scribe } from '@/ui/effects'
 import { SearchPalette } from './Search'
 import { Sidebar } from './Sidebar'
 
 export function PageLoading() {
-  return <div className="grid h-full content-start gap-4 p-8" aria-busy="true" aria-label="Loading"><div className="skeleton h-7 w-52" /><div className="skeleton h-4 w-80 max-w-full" /><div className="skeleton mt-4 h-40 w-full rounded-panel" /><div className="skeleton h-40 w-full rounded-panel" /></div>
+  return <div className="grid h-full content-start gap-5 px-6 py-10 sm:px-12" aria-busy="true" aria-label="Loading"><Scribe className="w-40" /><div className="skeleton h-10 w-72 max-w-full" /><div className="skeleton h-4 w-96 max-w-full" /><div className="skeleton mt-6 h-4 w-full" /><div className="skeleton h-4 w-5/6" /><div className="skeleton h-4 w-2/3" /></div>
 }
 
 export function Shell() {
@@ -27,26 +27,26 @@ export function Shell() {
   useEffect(() => { document.title = `${unreadNotifications ? `(${unreadNotifications}) ` : waiting ? '• ' : ''}${platform.name}` }, [unreadNotifications, waiting, platform.name])
   return (
     <>
-      <Ambient />
+      <Lamp />
       <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
-      <div className="relative flex h-dvh gap-2 md:p-2">
-        <div className="hidden w-[264px] shrink-0 md:block"><Sidebar id="desktop" /></div>
+      <div className="relative flex h-dvh">
+        <div className="hidden w-[280px] shrink-0 md:block"><Sidebar id="desktop" /></div>
         <AnimatePresence>
           {drawer === 'nav' && (
             <m.div key="nav" className="fixed inset-0 z-30 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <div className="absolute inset-0 bg-black/45 backdrop-blur-[3px]" onClick={() => useUi.setState({ drawer: null })} />
+              <div className="absolute inset-0 bg-[color-mix(in_oklab,var(--bg)_70%,transparent)]" onClick={() => useUi.setState({ drawer: null })} />
               <m.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={soft} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.6, right: 0 }} onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -400) useUi.setState({ drawer: null }) }}
-                className="absolute inset-y-0 left-0 w-[300px] max-w-[86vw] border-r border-line bg-bg p-1"><Sidebar id="mobile" /></m.div>
+                className="absolute inset-y-0 left-0 w-[300px] max-w-[86vw] border-r border-line bg-bg shadow-float"><Sidebar id="mobile" /></m.div>
             </m.div>
           )}
         </AnimatePresence>
-        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface outline-none md:rounded-panel md:border md:border-line md:shadow-sheet">
+        <main id="main" tabIndex={-1} className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface outline-none md:my-2 md:mr-2 md:rounded-panel md:border md:border-line md:shadow-sheet">
           <AnimatePresence initial={false}>
             {!live && <Strip key="offline" icon={WifiOff} text="Reconnecting. New messages will appear when you are back online." />}
             {live && platform.announcement && <Strip key="news" icon={Megaphone} text={platform.announcement} />}
           </AnimatePresence>
           <AnimatePresence mode="wait" initial={false}>
-            <m.div key={section} className="min-h-0 flex-1" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
+            <m.div key={section} className="min-h-0 flex-1" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}>
               <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
             </m.div>
           </AnimatePresence>
@@ -58,6 +58,6 @@ export function Shell() {
 }
 const Strip = ({ icon: Icon, text }: { icon: typeof WifiOff; text: string }) => (
   <m.div role="status" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="shrink-0 overflow-hidden border-b border-line">
-    <div className="tint-bg flex items-center justify-center gap-2.5 px-4 py-2 text-center text-[13px] font-medium"><Icon size={15} className="tint shrink-0" />{text}</div>
+    <div className="flex items-center gap-2.5 bg-text px-5 py-2 text-[13px] font-semibold text-surface"><span className="h-3.5 w-1 shrink-0 rounded-full bg-accent" /><Icon size={15} className="shrink-0" />{text}</div>
   </m.div>
 )

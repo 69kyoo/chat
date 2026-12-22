@@ -3,13 +3,13 @@ import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { ArrowLeft, Lock, LockOpen, Menu as MenuIcon, MessageSquare, Pin, PinOff, Search, SlidersHorizontal, SquarePen, Trash2, Users } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
-import { formatNumber, timeAgo } from '@/lib/format'
+import { cx, formatNumber, timeAgo } from '@/lib/format'
 import { soft, spring } from '@/lib/motion'
 import { rpc } from '@/lib/supabase'
 import type { Channel, Message, Thread } from '@/lib/types'
 import { loadThread, loadThreads, markRead, useApp, useCan, watchTyping } from '@/store/app'
 import { roomKey, useMessages } from '@/store/messages'
-import { useProfile } from '@/store/profiles'
+import { useProfile, useProfiles } from '@/store/profiles'
 import { attempt, toastError, useUi } from '@/store/ui'
 import { Button, IconButton } from '@/ui/controls'
 import { Empty } from '@/ui/effects'
@@ -51,16 +51,19 @@ export default function ChannelPage() {
   const Icon = channelIcon(channel), forum = channel.kind === 'forum' && !threadId
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 sm:px-6">
+      <header className="flex min-h-[76px] shrink-0 items-center gap-2 border-b border-line px-4 py-3 sm:px-8">
         <MobileNav />
-        {threadId ? <IconButton icon={ArrowLeft} label={`Back to ${channel.name}`} className="-ml-2" onClick={() => navigate(`/c/${channel.slug}`)} /> : <Icon size={18} className="tint shrink-0" />}
-        <div className="flex min-w-0 flex-1 items-baseline gap-3"><h1 className="display truncate text-[17px]">{threadId ? thread?.title ?? '…' : channel.name}</h1>{!threadId && !forum && channel.topic && <p className="hidden truncate text-sm text-faint lg:block">{channel.topic}</p>}</div>
+        {threadId && <IconButton icon={ArrowLeft} label={`Back to ${channel.name}`} className="-ml-2" onClick={() => navigate(`/c/${channel.slug}`)} />}
+        <div className="grid min-w-0 flex-1">
+          {threadId && <Link to={`/c/${channel.slug}`} className="w-fit truncate text-[13px] font-semibold text-faint hover:text-text">{channel.name}</Link>}
+          <h1 className="display flex min-w-0 items-center gap-2 text-[30px]"><span className="truncate">{threadId ? thread?.title ?? '…' : channel.name}</span>{!threadId && channel.is_private && <Lock size={16} strokeWidth={2.4} aria-label="Private" className="shrink-0 text-faint" />}{!threadId && channel.is_locked && <Icon size={16} strokeWidth={2.4} aria-label="Announcements only" className="shrink-0 text-faint" />}</h1>
+          {!threadId && channel.topic && <p className="truncate text-[13.5px] text-muted">{channel.topic}</p>}
+        </div>
         {thread && <ThreadTools thread={thread} slug={channel.slug} />}
         {moderate && !threadId && <IconButton icon={SlidersHorizontal} label="Moderate channel" onClick={() => useUi.getState().open({ type: 'moderate-channel', channel })} />}
         {!forum && <IconButton icon={Pin} label="Pinned messages" active={pins.open} onClick={pins.toggle} />}
         <IconButton icon={Search} label="Search" className="hidden sm:grid" onClick={() => useUi.setState({ search: true })} />
-        <IconButton icon={Users} label={membersOpen ? 'Hide members' : 'Show members'} active={membersOpen} className="hidden lg:grid" onClick={() => useUi.setState({ membersOpen: !membersOpen })} />
-        <IconButton icon={Users} label="Members" tip={false} className="lg:hidden" onClick={() => useUi.setState({ drawer: 'members' })} />
+        <HereNow open={membersOpen} onClick={() => { if (matchMedia('(min-width: 1024px)').matches) useUi.setState({ membersOpen: !membersOpen }); else useUi.setState({ drawer: 'members' }) }} />
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1">
@@ -71,14 +74,27 @@ export default function ChannelPage() {
             </m.div>
           </AnimatePresence>
         </div>
-        <m.div initial={false} animate={{ width: membersOpen ? 249 : 0 }} transition={soft} className="hidden shrink-0 overflow-hidden border-l border-line lg:block" inert={!membersOpen}><MembersPanel channel={channel} /></m.div>
+        <m.div initial={false} animate={{ width: membersOpen ? 289 : 0 }} transition={soft} className="hidden shrink-0 overflow-hidden border-l border-line lg:block" inert={!membersOpen}><MembersPanel channel={channel} /></m.div>
       </div>
       <AnimatePresence>
-        {drawer === 'members' && <m.div key="members" className="fixed inset-0 z-30 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><div className="absolute inset-0 bg-black/45 backdrop-blur-[3px]" onClick={() => useUi.setState({ drawer: null })} />
-          <m.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={soft} className="absolute inset-y-0 right-0 border-l border-line bg-surface"><MembersPanel channel={channel} /></m.div></m.div>}
+        {drawer === 'members' && <m.div key="members" className="fixed inset-0 z-30 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><div className="absolute inset-0 bg-[color-mix(in_oklab,var(--bg)_70%,transparent)]" onClick={() => useUi.setState({ drawer: null })} />
+          <m.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={soft} className="absolute inset-y-0 right-0 max-w-[88vw] border-l border-line bg-surface shadow-float"><MembersPanel channel={channel} /></m.div></m.div>}
       </AnimatePresence>
       <AnimatePresence>{pins.open && <PinnedPanel channel={channel} thread={threadId ?? null} anchor={pins.anchor} onClose={pins.close} onJump={(x) => { pins.close(); setParams({ m: x.id }, { replace: true }) }} />}</AnimatePresence>
     </div>
+  )
+}
+
+/** The people in the room right now, as a short stack of faces. Opens the room notes. */
+function HereNow({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const presence = useApp((s) => s.presence), byId = useProfiles((s) => s.byId)
+  const here = Object.keys(presence).map((id) => byId[id]).filter(Boolean)
+  return (
+    <button type="button" onClick={onClick} aria-pressed={open} aria-label={open ? 'Hide room notes' : `Room notes, ${here.length} online`} data-tip="People and notes"
+      className={cx('ml-1 flex h-10 shrink-0 items-center gap-2 rounded-control pr-2.5 pl-1.5 transition-colors hover:bg-hover', open && 'bg-press')}>
+      <span className="flex">{here.slice(0, 3).map((p, i) => <span key={p.id} className="-ml-1.5 rounded-[9px] border-2 border-surface first:ml-0" style={{ zIndex: 3 - i }}><Avatar profile={p} size={26} /></span>)}{!here.length && <Users size={18} className="text-muted" />}</span>
+      <span className="num hidden text-[13px] font-bold sm:block">{here.length}<span className="ml-1 font-medium text-faint">online</span></span>
+    </button>
   )
 }
 
@@ -106,11 +122,11 @@ function Forum({ channel }: { channel: Channel }) {
   useEffect(() => { void load() }, [load])
   const start = create && (!channel.is_locked || moderate) && <Button look="primary" icon={SquarePen} onClick={() => useUi.getState().open({ type: 'thread', channel })}>Start a thread</Button>
   return (
-    <div className="scroll-area h-full"><div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h2 className="display text-[26px]">{channel.name}</h2><p className="mt-1 text-muted">{channel.topic}</p></div>{start}</div>
-      {state === 'loading' ? [0, 1, 2].map((i) => <div key={i} className="skeleton mb-2.5 h-28 rounded-2xl!" />) : state === 'error' ? <Empty title="Threads did not load"><Button onClick={() => void load()}>Try again</Button></Empty>
+    <div className="scroll-area h-full"><div className="mx-auto max-w-4xl px-4 py-10 sm:px-8">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4"><div><h2 className="display text-[clamp(44px,7vw,80px)]">{channel.name}</h2><p className="mt-2 max-w-[56ch] text-[17px] text-muted">{channel.topic}</p></div>{start}</div>
+      {state === 'loading' ? [0, 1, 2].map((i) => <div key={i} className="skeleton mb-3 h-24" />) : state === 'error' ? <Empty title="Threads did not load"><Button onClick={() => void load()}>Try again</Button></Empty>
         : !threads?.length ? <Empty title="No threads yet" text="Ask a question or share something worth a longer talk." />
-        : <div className="grid gap-2.5"><AnimatePresence initial={false}>{threads.map((t) => <ThreadCard key={t.id} thread={t} slug={channel.slug} />)}</AnimatePresence>{more && <Button className="mt-2 justify-self-center" onClick={() => void load(threads.length)}>Show older threads</Button>}</div>}
+        : <div className="grid border-t border-line"><AnimatePresence initial={false}>{threads.map((t) => <ThreadCard key={t.id} thread={t} slug={channel.slug} />)}</AnimatePresence>{more && <Button className="mt-2 justify-self-center" onClick={() => void load(threads.length)}>Show older threads</Button>}</div>}
     </div></div>
   )
 }
@@ -118,11 +134,11 @@ function ThreadCard({ thread: t, slug }: { thread: Thread; slug: string }) {
   const author = useProfile(t.author_id)
   return (
     <m.div layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={spring}>
-      <Link to={`/c/${slug}/t/${t.id}`} style={{ '--c': author?.accent } as React.CSSProperties} className="glow flex gap-4 rounded-2xl border border-line p-4 transition-colors hover:border-line-strong sm:p-5">
-        <Avatar profile={author} size={42} />
-        <span className="grid min-w-0 flex-1 gap-1"><span className="flex items-center gap-2 text-[16px] leading-snug font-semibold">{t.is_pinned && <Pin size={14} className="tint shrink-0" aria-label="Pinned" />}{t.is_locked && <Lock size={14} className="shrink-0 text-faint" aria-label="Locked" />}<span className="min-w-0 break-words">{t.title}</span></span>
-          <span className="line-clamp-2 text-sm leading-relaxed break-words text-muted">{t.excerpt}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-faint"><span className="font-medium text-muted">{author?.display_name ?? 'Deleted member'}</span><span className="flex items-center gap-1.5"><MessageSquare size={14} /><span className="num">{formatNumber(t.reply_count)}</span><span className="sr-only">replies</span></span><span>Active {timeAgo(t.last_activity_at)}</span></span></span>
+      <Link to={`/c/${slug}/t/${t.id}`} style={{ '--c': author?.accent } as React.CSSProperties} className="glow group grid gap-x-6 gap-y-2 border-b border-line px-2 py-5 transition-colors hover:bg-hover sm:grid-cols-[1fr_150px] sm:px-4">
+        <span className="grid min-w-0 gap-1.5"><span className="flex items-start gap-2.5"><span className="display min-w-0 text-[26px] break-words transition-[font-stretch] duration-300 group-hover:[font-stretch:88%]">{t.title}</span>{t.is_pinned && <Pin size={15} className="tint mt-2 shrink-0" aria-label="Pinned" />}{t.is_locked && <Lock size={15} className="mt-2 shrink-0 text-faint" aria-label="Locked" />}</span>
+          <span className="line-clamp-2 max-w-[62ch] text-[15px] leading-relaxed break-words text-muted">{t.excerpt}</span>
+          <span className="flex items-center gap-2 text-[13px]"><Avatar profile={author} size={20} /><span className="tint font-semibold">{author?.display_name ?? 'Deleted member'}</span></span></span>
+        <span className="flex gap-5 text-[13px] text-faint sm:grid sm:content-start sm:justify-items-end sm:gap-1 sm:text-right"><span className="flex items-baseline gap-1.5"><span className="num text-[26px] leading-none font-bold text-text sm:text-[32px]">{formatNumber(t.reply_count)}</span><span className="sr-only">replies</span><MessageSquare size={14} aria-hidden /></span><span>Active {timeAgo(t.last_activity_at)}</span></span>
       </Link>
     </m.div>
   )

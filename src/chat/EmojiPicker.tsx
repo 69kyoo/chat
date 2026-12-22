@@ -17,8 +17,8 @@ export default function EmojiPicker({ anchor, onClose, onPick }: { anchor: HTMLE
       <label className="flex items-center gap-2.5 border-b border-line px-3.5"><Search size={16} className="text-faint" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an emoji" aria-label="Find an emoji" className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" /></label>
       <div className="scroll-area h-64 px-2 pb-2">
         {found.map((g) => (
-          <section key={g.name}><h3 className="sticky top-0 z-10 bg-overlay px-1.5 py-1.5 text-[13px] font-medium text-faint">{g.name}</h3>
-            <div className="grid grid-cols-8">{g.items.map(({ e, words }) => <m.button key={e} type="button" aria-label={words || e} onClick={() => pick(e)} onPointerEnter={() => setHover(words)} whileHover={{ scale: 1.22 }} whileTap={{ scale: 0.9 }} className="grid aspect-square place-items-center rounded-lg text-[21px] hover:bg-hover">{e}</m.button>)}</div>
+          <section key={g.name}><h3 className="quiet-label sticky top-0 z-10 bg-overlay px-1.5 py-1.5">{g.name}</h3>
+            <div className="grid grid-cols-8">{g.items.map(({ e, words }) => <m.button key={e} type="button" aria-label={words || e} onClick={() => pick(e)} onPointerEnter={() => setHover(words)} whileHover={{ scale: 1.22 }} whileTap={{ scale: 0.9 }} className="grid aspect-square place-items-center rounded-[7px] text-[21px] hover:bg-hover">{e}</m.button>)}</div>
             {!g.items.length && <p className="py-8 text-center text-sm text-muted">No emoji for that word.</p>}</section>
         ))}
       </div>

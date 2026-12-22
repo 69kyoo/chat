@@ -23,11 +23,18 @@ export const accents: [string, string][] = [['#ffc061', 'Lamp'], ['#ff8a7a', 'Co
 /** Page frame with tabs, shared by settings and the dashboard. */
 export function TabbedPage({ title, base, tabs: list, current, children, wide }: { title: string; base: string; tabs: { id: string; label: string; icon: typeof Bell; badge?: number }[]; current: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="flex h-full flex-col">
-      <header className="shrink-0 border-b border-line px-4 sm:px-8"><div className="flex h-14 items-center gap-2"><MobileNav /><h1 className="display text-[19px]">{title}</h1></div>
-        <nav aria-label={title} className="-mx-2 flex gap-1 overflow-x-auto [scrollbar-width:none]">{list.map((t) => <NavLink key={t.id} to={`${base}/${t.id}`} replace className={cx('relative flex h-11 shrink-0 items-center gap-2 rounded-t-lg px-3 text-sm font-medium transition-colors', t.id === current ? 'text-text' : 'text-muted hover:text-text')}>
-          <t.icon size={16} className={t.id === current ? 'tint' : ''} />{t.label}{!!t.badge && <span className="num rounded-md bg-accent px-1.5 text-[11px] font-bold text-on-accent">{t.badge}</span>}{t.id === current && <m.span layoutId={`tab-${base}`} transition={spring} className="absolute inset-x-2 -bottom-px h-[3px] rounded-t-full bg-accent" />}</NavLink>)}</nav></header>
-      <div className="scroll-area min-h-0 flex-1"><AnimatePresence mode="wait" initial={false}><m.div key={current} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} className={cx('mx-auto px-4 py-8 sm:px-8', wide ? 'max-w-6xl' : 'max-w-4xl')}>{children}</m.div></AnimatePresence></div>
+    <div className="scroll-area h-full">
+      <div className={cx('mx-auto grid gap-x-12 px-4 pt-6 pb-16 sm:px-8 md:grid-cols-[190px_minmax(0,1fr)] md:pt-10', wide ? 'max-w-[1320px]' : 'max-w-6xl')}>
+        <header className="md:sticky md:top-10 md:self-start">
+          <div className="flex items-center gap-2"><MobileNav /><h1 className="display text-[44px] md:text-[52px]">{title}</h1></div>
+          <nav aria-label={title} className="-mx-4 mt-4 mb-8 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] md:mx-0 md:mt-8 md:mb-0 md:grid md:gap-0 md:border-0 md:px-0">
+            {list.map((t) => <NavLink key={t.id} to={`${base}/${t.id}`} replace className={cx('relative flex h-10 shrink-0 items-center gap-2 px-2 text-[15px] whitespace-nowrap transition-colors md:h-9 md:pl-4 md:text-[17px] md:[font-stretch:88%]', t.id === current ? 'font-bold text-text' : 'font-medium text-muted hover:text-text')}>
+              {t.label}{!!t.badge && <span className="mark tint">{t.badge}</span>}
+              {t.id === current && <m.span layoutId={`tab-${base}`} transition={spring} className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-accent md:inset-x-auto md:top-1.5 md:bottom-1.5 md:left-0 md:h-auto md:w-1" />}</NavLink>)}
+          </nav>
+        </header>
+        <AnimatePresence mode="wait" initial={false}><m.div key={current} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} className="min-w-0 md:pt-3">{children}</m.div></AnimatePresence>
+      </div>
     </div>
   )
 }
@@ -36,7 +43,7 @@ export default function Settings() {
   if (!tabs.some((t) => t.id === tab)) return <Navigate to="/settings" replace />
   return <TabbedPage title="Settings" base="/settings" tabs={tabs} current={tab}>{tab === 'profile' ? <ProfileTab /> : tab === 'appearance' ? <AppearanceTab /> : tab === 'privacy' ? <PrivacyTab /> : tab === 'notifications' ? <NotificationsTab /> : <AccountTab />}</TabbedPage>
 }
-export const Section = ({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) => <section className="mb-10 max-w-xl"><h2 className="font-semibold">{title}</h2>{text && <p className="mt-0.5 text-sm text-muted">{text}</p>}<div className="mt-4 grid gap-4">{children}</div></section>
+export const Section = ({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) => <section className="mb-12 max-w-xl"><h2 className="display text-[28px]">{title}</h2>{text && <p className="mt-1 text-sm text-muted">{text}</p>}<div className="mt-5 grid gap-5">{children}</div></section>
 
 function ProfileTab() {
   const me = useApp((s) => s.me)!, allowed = useCan('profile.customize'), [f, setF] = useState<Profile>(me), [busy, setBusy] = useState(false), [uploading, setUploading] = useState<string | null>(null)
@@ -57,7 +64,7 @@ function ProfileTab() {
         <Field label="Username" hint="People mention you with this. Letters, numbers and underscores.">{(p) => <TextInput {...p} required pattern="[a-z0-9_]{3,20}" maxLength={20} value={f.username} onChange={(e) => patch({ username: e.target.value.toLowerCase() })} />}</Field>
         <Field label="Bio" hint={`${300 - f.bio.length} characters left`}>{(p) => <TextArea {...p} rows={4} maxLength={300} value={f.bio} onChange={(e) => patch({ bio: e.target.value })} />}</Field>
         <div><p id="accent" className="mb-2 text-[13px] font-medium text-muted">Your color</p>
-          <div role="radiogroup" aria-labelledby="accent" className="flex flex-wrap gap-2">{accents.map(([hex, name]) => <button key={hex} type="button" role="radio" aria-checked={f.accent === hex} aria-label={name} data-tip={name} onClick={() => patch({ accent: hex })} className="relative h-11 w-8 rounded-lg transition-transform hover:-translate-y-0.5 active:scale-90" style={{ background: hex, boxShadow: f.accent === hex ? `0 0 22px -3px ${hex}` : undefined }}>{f.accent === hex && <m.span layoutId="accent" transition={spring} className="absolute -inset-1 rounded-[11px] border-2" style={{ borderColor: hex }} />}</button>)}</div>
+          <div role="radiogroup" aria-labelledby="accent" className="flex flex-wrap gap-2">{accents.map(([hex, name]) => <button key={hex} type="button" role="radio" aria-checked={f.accent === hex} aria-label={name} data-tip={name} onClick={() => patch({ accent: hex })} className="relative h-11 w-8 rounded-[7px] transition-transform hover:-translate-y-0.5 active:scale-90" style={{ background: hex, boxShadow: f.accent === hex ? `0 0 22px -3px ${hex}` : undefined }}>{f.accent === hex && <m.span layoutId="accent" transition={spring} className="absolute -inset-1 rounded-[11px] border-2" style={{ borderColor: hex }} />}</button>)}</div>
           <p className="mt-2 text-[13px] text-faint">It lights your profile for others and the whole app for you.</p></div>
         <div className="flex gap-2"><Button type="submit" look="primary" busy={busy} disabled={!dirty}>Save changes</Button>{dirty && <Button look="quiet" onClick={() => setF({ ...me })}>Discard</Button>}</div>
       </form>
@@ -70,7 +77,7 @@ function ProfileTab() {
 function PictureButton({ label, has, busy, onPick }: { label: string; has: boolean; busy: boolean; onPick: (f: File | null) => void }) {
   const input = useRef<HTMLInputElement>(null)
   return (
-    <div className="glow flex items-center gap-2 rounded-xl border border-line p-3"><span className="flex-1 text-sm font-medium">{label}</span>
+    <div className="glow flex items-center gap-2 rounded-[9px] border border-line p-3"><span className="flex-1 text-sm font-medium">{label}</span>
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" className="hidden" aria-label={`Upload ${label.toLowerCase()}`} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) onPick(x) }} />
       {has && !busy && <Button size="sm" look="quiet" icon={Trash2} aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onPick(null)} />}<Button size="sm" busy={busy} icon={ImagePlus} onClick={() => input.current?.click()}>{has ? 'Replace' : 'Upload'}</Button></div>
   )

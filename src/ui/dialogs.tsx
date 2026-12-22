@@ -22,14 +22,14 @@ function Form({ title, text, action, danger, run, close, children, valid = true 
   return (
     <ModalFrame title={title} onClose={close}>
       <ModalHeader title={title} text={text} onClose={close} />
-      <form className="grid gap-5 p-6" onSubmit={async (e) => {
+      <form className="grid gap-5 p-6 pl-7" onSubmit={async (e) => {
         e.preventDefault(); if (busy || !valid) return
         setBusy(true); setError('')
         try { await run(); close() } catch (err) { setError((err as Error).message); setBusy(false) }
       }}>
         {children}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        <div className="flex justify-end gap-2"><Button look="quiet" onClick={close}>Cancel</Button><Button type="submit" look={danger ? 'danger' : 'primary'} busy={busy} disabled={!valid} data-autofocus={children ? undefined : true}>{action}</Button></div>
+        <div className="mt-2 flex justify-end gap-2 border-t border-line pt-5"><Button look="quiet" onClick={close}>Cancel</Button><Button type="submit" look={danger ? 'danger' : 'primary'} busy={busy} disabled={!valid} data-autofocus={children ? undefined : true}>{action}</Button></div>
       </form>
     </ModalFrame>
   )
@@ -55,7 +55,7 @@ function ReportDialog({ dialog: d, close }: { dialog: Extract<Dialog, { type: 'r
   return (
     <Form title={d.message ? 'Report message' : `Report ${d.user?.display_name}`} text="Moderators will see this report. The person you report is not told who sent it." action="Send report" close={close}
       run={async () => { await rpc('create_report', { p_reason: reason, p_details: details, p_message: d.message?.id ?? null, p_user: d.message ? null : d.user?.id }); toastOk('Report sent') }}>
-      {d.message && <blockquote className="line-clamp-3 rounded-xl bg-hover p-3 text-sm text-muted">{d.message.content}</blockquote>}
+      {d.message && <blockquote className="line-clamp-3 border-l-[3px] border-line-strong py-0.5 pl-3 text-sm text-muted">{d.message.content}</blockquote>}
       <Field label="What is wrong?">{(p) => <Select {...p} value={reason} onChange={(e) => setReason(e.target.value)}>{reasons.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</Field>
       <Field label="Details (optional)">{(p) => <TextArea {...p} rows={3} maxLength={500} value={details} onChange={(e) => setDetails(e.target.value)} />}</Field>
     </Form>
@@ -92,8 +92,8 @@ function RoleDialog({ user, done, close }: UserDialog) {
       <div role="radiogroup" aria-label="Role" className="grid gap-1.5">
         {roles.filter((r) => r.rank < mine).map((r) => (
           <button key={r.id} type="button" role="radio" aria-checked={role === r.id} onClick={() => setRole(r.id)} style={{ '--c': r.color } as React.CSSProperties}
-            className={`glow flex h-11 items-center gap-3 rounded-control border px-3.5 text-left text-sm font-medium transition-colors ${role === r.id ? 'tint-bg border-[var(--c)]' : 'border-line hover:border-line-strong'}`}>
-            <span className="size-2.5 rounded-full bg-[var(--c)]" />{r.name}</button>
+            className={`glow flex h-11 items-center gap-3 rounded-control px-3.5 text-left text-[15px] font-semibold transition-colors ${role === r.id ? 'tint-bg' : 'hover:bg-hover'}`}>
+            <span className="h-5 w-1 rounded-full bg-[var(--c)]" /><span className={role === r.id ? 'tint' : ''}>{r.name}</span></button>
         ))}
       </div>
     </Form>
@@ -126,8 +126,8 @@ export function MemberPicker({ value, onChange }: { value: string[]; onChange: (
     <Field label="Who can see it" hint="You and everyone who manages channels always have access.">{(p) => (
       <div className="grid gap-2">
         <TextInput {...p} placeholder="Find by username" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-        {options.length > 0 && <div className="grid rounded-xl border border-line p-1">{options.map((u) => <button key={u.id} type="button" onClick={() => { onChange([...value, u.id]); setQ('') }} className="flex items-center gap-2.5 rounded-lg p-1.5 text-left text-sm hover:bg-hover"><Avatar profile={u} size={26} />{u.display_name}<span className="text-faint">@{u.username}</span></button>)}</div>}
-        {value.length > 0 && <div className="flex flex-wrap gap-1.5">{value.map((id) => <span key={id} className="flex items-center gap-1.5 rounded-lg bg-press py-1 pr-0.5 pl-1.5 text-[13px]"><Avatar profile={byId[id]} size={20} />{byId[id]?.display_name ?? 'Member'}<IconButton icon={X} label="Remove" tip={false} size={24} iconSize={13} onClick={() => onChange(value.filter((x) => x !== id))} /></span>)}</div>}
+        {options.length > 0 && <div className="grid rounded-[9px] border border-line p-1">{options.map((u) => <button key={u.id} type="button" onClick={() => { onChange([...value, u.id]); setQ('') }} className="flex items-center gap-2.5 rounded-[7px] p-1.5 text-left text-sm hover:bg-hover"><Avatar profile={u} size={26} />{u.display_name}<span className="text-faint">@{u.username}</span></button>)}</div>}
+        {value.length > 0 && <div className="flex flex-wrap gap-1.5">{value.map((id) => <span key={id} className="flex items-center gap-1.5 rounded-[7px] bg-press py-1 pr-0.5 pl-1.5 text-[13px]"><Avatar profile={byId[id]} size={20} />{byId[id]?.display_name ?? 'Member'}<IconButton icon={X} label="Remove" tip={false} size={24} iconSize={13} onClick={() => onChange(value.filter((x) => x !== id))} /></span>)}</div>}
       </div>)}
     </Field>
   )

@@ -37,7 +37,7 @@ function renderInline(text: string, ctx: RichContext, depth = 0): ReactNode[] {
 
 export function renderRich(text: string, ctx: RichContext): ReactNode {
   return text.split(/(```[\s\S]+?```)/g).map((block, i) => {
-    if (i % 2) return <pre key={i} className="my-1.5 max-w-full overflow-x-auto rounded-xl border border-line bg-hover p-3 font-mono text-[13px] leading-relaxed">{block.slice(3, -3).replace(/^[a-z0-9]*\n/i, '').trimEnd()}</pre>
+    if (i % 2) return <pre key={i} className="my-1.5 max-w-full overflow-x-auto rounded-[9px] border border-line bg-hover p-3 font-mono text-[13px] leading-relaxed">{block.slice(3, -3).replace(/^[a-z0-9]*\n/i, '').trimEnd()}</pre>
     if (!block) return null
     const groups: { quote: boolean; lines: string[] }[] = []
     for (const line of (i ? block.replace(/^\n/, '') : block).split('\n')) {

@@ -6,7 +6,6 @@ import { formatDate, formatNumber, plural } from '@/lib/format'
 import { rpc } from '@/lib/supabase'
 import { reducedMotion } from '@/lib/theme'
 import { IconButton, Segments } from '@/ui/controls'
-import { Tilt } from '@/ui/effects'
 import { Loaded, Panel, useLoad } from './shared'
 
 type Day = { day: string; messages: number; signups: number }
@@ -20,22 +19,22 @@ function Count({ to }: { to: number }) {
 export function Overview() {
   const stats = useLoad(() => rpc<Stats>('admin_stats'), [])
   return <Loaded from={stats}>{(s) => (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[['Members', s.users, `${formatNumber(s.users_week)} joined this week`], ['Active today', s.active_day, `${formatNumber(s.online)} online now`], ['Messages', s.messages, `${formatNumber(s.messages_day)} in the last 24 hours`], ['Open reports', s.open_reports, plural(s.active_bans, 'active ban')]].map(([label, n, note]) => (
-          <Tilt key={label} max={4}><div className="glow h-full rounded-2xl border border-line p-4 sm:p-5"><p className="text-sm text-muted">{label}</p><p className="my-1 text-[32px] leading-tight font-semibold tracking-tight"><Count to={n as number} /></p><p className="text-[13px] text-faint">{note}</p></div></Tilt>))}
-      </div>
+    <div className="grid gap-8">
+      <dl className="grid grid-cols-2 gap-y-6 border-t border-line pt-6 lg:grid-cols-4">
+        {[['Members', s.users, `${formatNumber(s.users_week)} joined this week`], ['Active today', s.active_day, `${formatNumber(s.online)} online now`], ['Messages', s.messages, `${formatNumber(s.messages_day)} in the last 24 hours`], ['Open reports', s.open_reports, plural(s.active_bans, 'active ban')]].map(([label, n, note], i) => (
+          <div key={label} className={`grid content-start px-5 first:pl-0 ${i % 2 ? 'border-l border-line' : ''} lg:border-l lg:first:border-l-0`}><dt className="order-2 text-[15px] font-semibold">{label}</dt><dd className="num order-1 text-[clamp(48px,5vw,72px)] leading-none font-[760] tracking-[-.03em] [font-stretch:80%]"><Count to={n as number} /></dd><dd className="order-3 text-[13px] text-faint">{note}</dd></div>))}
+      </dl>
       <Daily days={s.daily} />
-      <Panel className="p-5"><h2 className="font-semibold">Busiest channels</h2><p className="mb-4 text-[13px] text-faint">Messages in the last 30 days</p>
-        {s.top_channels.length ? <ul className="grid gap-3">{s.top_channels.map((c) => <li key={c.name} className="grid grid-cols-[minmax(90px,160px)_1fr_auto] items-center gap-4 text-sm"><span className="truncate">{c.name}</span><span className="h-3"><m.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} className="block h-full origin-left rounded-r-[4px] bg-[var(--c-bar)]" style={{ width: `${(c.messages / s.top_channels[0].messages) * 100}%` }} /></span><span className="num text-muted">{formatNumber(c.messages)}</span></li>)}</ul> : <p className="text-sm text-muted">No messages yet.</p>}</Panel>
+      <Panel className="py-6"><h2 className="display text-[28px]">Busiest channels</h2><p className="mb-4 text-[13px] text-faint">Messages in the last 30 days</p>
+        {s.top_channels.length ? <ul className="grid gap-3">{s.top_channels.map((c) => <li key={c.name} className="grid grid-cols-[minmax(90px,160px)_1fr_auto] items-center gap-4 text-sm"><span className="truncate font-medium">{c.name}</span><span className="h-3"><m.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} className="block h-full origin-left rounded-r-[4px] bg-[var(--c-bar)]" style={{ width: `${(c.messages / s.top_channels[0].messages) * 100}%` }} /></span><span className="num text-muted">{formatNumber(c.messages)}</span></li>)}</ul> : <p className="text-sm text-muted">No messages yet.</p>}</Panel>
     </div>)}</Loaded>
 }
 function Daily({ days }: { days: Day[] }) {
   const [metric, setMetric] = useState<'messages' | 'signups'>('messages'), [table, setTable] = useState(false), word = metric === 'messages' ? 'message' : 'sign-up'
   const peak = Math.max(1, ...days.map((d) => d[metric])), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 1e5, 1e6].find((x) => peak / x <= 4) ?? 1e7, top = Math.ceil(peak / step) * step, ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step)
   return (
-    <Panel className="p-5">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{metric === 'messages' ? 'Messages per day' : 'New members per day'}</h2><p className="text-[13px] text-faint">Last 30 days</p></div>
+    <Panel className="py-6">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 className="display text-[28px]">{metric === 'messages' ? 'Messages per day' : 'New members per day'}</h2><p className="text-[13px] text-faint">Last 30 days</p></div>
         <div className="flex items-center gap-2"><Segments label="Show" value={metric} onChange={setMetric} options={[{ value: 'messages', label: 'Messages' }, { value: 'signups', label: 'New members' }]} /><IconButton icon={Table2} label={table ? 'Show as chart' : 'Show as table'} active={table} onClick={() => setTable(!table)} /></div></div>
       {table ? <div className="scroll-area max-h-60"><table className="num w-full text-sm"><thead><tr className="text-left text-faint"><th className="py-1.5 font-medium">Day</th><th className="py-1.5 text-right font-medium">{metric === 'messages' ? 'Messages' : 'New members'}</th></tr></thead><tbody>{[...days].reverse().map((d) => <tr key={d.day} className="border-t border-line"><td className="py-1.5">{formatDate(d.day)}</td><td className="text-right">{formatNumber(d[metric])}</td></tr>)}</tbody></table></div>
         : <div role="img" aria-label={`${plural(days.reduce((n, d) => n + d[metric], 0), word)} in the last 30 days. Use the table button for exact numbers.`} className="relative h-56 pb-6 pl-9">

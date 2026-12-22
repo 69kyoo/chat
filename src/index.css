@@ -2,25 +2,29 @@
 @import '@fontsource-variable/mona-sans/wdth.css';
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Dusk: deep petrol surfaces, and light that comes from people. --accent is the signed-in person's own color. */
+/*
+ * Margins. A conversation set like a transcript: names hang in the margin, rooms are an index of set type.
+ * The chrome is ink and paper; color belongs to people. --accent is the signed-in person's own color.
+ * Day is a printed page. Night is the same page under a lamp: warmer ink, and light that gathers around people.
+ */
 :root {
   --accent: #ffc061;
-  --on-accent: #10222a;
-  --bg: #e4ebea; --surface: #fafcfb; --raised: #eef3f2; --overlay: #ffffff; --hover: rgb(18 52 62 / .055); --press: rgb(18 52 62 / .1);
-  --line: rgb(18 52 62 / .11); --line-strong: rgb(18 52 62 / .2);
-  --text: #11262d; --muted: #486069; --faint: #5d747d; --danger: #b3282d; --ok: #1f7a5c;
-  --tint-share: 46%; --tint-base: #08191f; --glow: .22; --unlit: rgb(18 52 62 / .07);
-  --shadow-sheet: 0 1px 2px rgb(18 52 62 / .05), 0 12px 32px -18px rgb(18 52 62 / .22);
-  --shadow-float: 0 2px 6px rgb(18 52 62 / .06), 0 24px 56px -16px rgb(18 52 62 / .3);
+  --on-accent: #14161c;
+  --bg: #e7e9e3; --surface: #f5f6f2; --raised: #ecede8; --overlay: #fbfbf9; --hover: rgb(20 23 28 / .045); --press: rgb(20 23 28 / .085);
+  --line: rgb(20 23 28 / .1); --line-strong: rgb(20 23 28 / .2);
+  --text: #15181d; --muted: #4f5964; --faint: #626c77; --danger: #b42a2f; --ok: #1d7356;
+  --margin-ink: #15181d; --lamp: 0; --unlit: rgb(20 23 28 / .07);
+  --shadow-sheet: 0 1px 0 rgb(20 23 28 / .04), 0 18px 40px -30px rgb(20 23 28 / .35);
+  --shadow-float: 0 1px 2px rgb(20 23 28 / .08), 0 22px 50px -20px rgb(20 23 28 / .32);
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --bg: #0c171c; --surface: #122229; --raised: #182c34; --overlay: #1b313a; --hover: rgb(190 228 238 / .055); --press: rgb(190 228 238 / .1);
-  --line: rgb(190 228 238 / .085); --line-strong: rgb(190 228 238 / .17);
-  --text: #e9f1f2; --muted: #9db2b9; --faint: #7f969e; --danger: #ff958c; --ok: #6fd6ae;
-  --tint-share: 100%; --tint-base: #fff; --glow: .13; --unlit: rgb(190 228 238 / .05);
-  --shadow-sheet: 0 1px 0 rgb(255 255 255 / .03) inset, 0 20px 48px -28px rgb(0 0 0 / .7);
-  --shadow-float: 0 1px 0 rgb(255 255 255 / .05) inset, 0 28px 64px -16px rgb(0 0 0 / .65);
+  --bg: #0e1017; --surface: #141720; --raised: #1a1e29; --overlay: #1d2130; --hover: rgb(222 226 245 / .05); --press: rgb(222 226 245 / .095);
+  --line: rgb(222 226 245 / .08); --line-strong: rgb(222 226 245 / .16);
+  --text: #eceaf0; --muted: #a8adbc; --faint: #878da0; --danger: #ff8f88; --ok: #6fd4a8;
+  --margin-ink: #f3efe6; --lamp: 1; --unlit: rgb(222 226 245 / .05);
+  --shadow-sheet: 0 1px 0 rgb(255 255 255 / .03) inset, 0 24px 60px -30px rgb(0 0 0 / .8);
+  --shadow-float: 0 1px 0 rgb(255 255 255 / .05) inset, 0 30px 70px -20px rgb(0 0 0 / .75);
   color-scheme: dark;
 }
 
@@ -33,53 +37,62 @@
   --color-text: var(--text); --color-muted: var(--muted); --color-faint: var(--faint); --color-danger: var(--danger); --color-ok: var(--ok);
   --color-accent: var(--accent); --color-on-accent: var(--on-accent);
   --shadow-sheet: var(--shadow-sheet); --shadow-float: var(--shadow-float);
-  --radius-control: 10px; --radius-panel: 18px; --radius-float: 14px; --radius-modal: 22px;
+  /* Radius follows hierarchy: controls are crisp, sheets are soft, nothing is a pill unless it is a count. */
+  --radius-control: 7px; --radius-panel: 14px; --radius-float: 12px; --radius-modal: 18px;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 }
 
 @layer base {
   html, body, #root { height: 100%; }
-  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; font-synthesis: none; }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; font-synthesis: none; transition: background-color .5s var(--ease-out), color .5s var(--ease-out); }
   button, [role='button'], [role='menuitem'], [role='option'], summary, label:has(input) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--c-accent-text, var(--accent)); outline-offset: 2px; border-radius: 8px; }
+  :focus-visible { outline: 2px solid var(--c-accent-text, var(--accent)); outline-offset: 2px; border-radius: 6px; }
   ::selection { background: color-mix(in oklab, var(--accent) 38%, transparent); }
   * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
   h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
   html { --c-accent-text: var(--accent); --c-bar: var(--accent); background: var(--bg); }
-  html[data-theme=light] { --c-accent-text: oklch(from var(--accent) .5 max(c * .8, .06) h); --c-bar: oklch(from var(--accent) .64 max(c, .06) h); }
+  html[data-theme=light] { --c-accent-text: oklch(from var(--accent) .5 max(c * .85, .07) h); --c-bar: oklch(from var(--accent) .62 max(c, .07) h); }
 }
 
-/* Wide cut for names of places: the wordmark, channel and page titles. */
-@utility display { font-stretch: 118%; font-weight: 650; letter-spacing: -.012em; line-height: 1.15; }
+/* Set type. Condensed for names of places, wide for the name of the whole platform. */
+@utility display { font-stretch: 78%; font-weight: 640; letter-spacing: -.005em; line-height: 1.02; }
+@utility wordmark { font-stretch: 125%; font-weight: 820; letter-spacing: -.03em; line-height: .9; }
+@utility quiet-label { font-size: 13px; font-weight: 500; color: var(--faint); letter-spacing: .005em; }
 /* Any person or role color as readable text in both themes: set --c on the element. */
-@utility tint { color: var(--c, var(--accent)); [data-theme=light] & { color: oklch(from var(--c, var(--accent)) .5 max(c * .8, .06) h); } }
-@utility tint-bg { background: color-mix(in oklab, var(--c, var(--accent)) 16%, transparent); }
-@utility float-panel { background: color-mix(in oklab, var(--overlay) 88%, transparent); backdrop-filter: blur(22px) saturate(1.4); border: 1px solid var(--line); border-radius: var(--radius-float); box-shadow: var(--shadow-float); }
+@utility tint { color: var(--c, var(--accent)); [data-theme=light] & { color: oklch(from var(--c, var(--accent)) .48 max(c * .85, .07) h); } }
+@utility tint-bg { background: color-mix(in oklab, var(--c, var(--accent)) 15%, transparent); }
+@utility float-panel { background: var(--overlay); border: 1px solid var(--line); border-radius: var(--radius-float); box-shadow: var(--shadow-float); }
 @utility scroll-area { overflow-y: auto; overscroll-behavior: contain; scroll-behavior: auto; }
-@utility num { font-variant-numeric: lining-nums; }
+@utility num { font-variant-numeric: lining-nums proportional-nums; }
+/* A small count set like a footnote mark. */
+@utility mark { font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: lining-nums; vertical-align: super; }
 
-/* Surfaces that catch light near the cursor. --mx/--my are set by lib/pointer.ts. */
+/* Surfaces that catch light near the cursor. --mx/--my are set by lib/pointer.ts. Only under the lamp. */
 .glow { position: relative; isolation: isolate; }
 .glow::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
-  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--c, var(--accent)) 24%, transparent), transparent 72%); }
+  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--c, var(--accent)) calc(8% + 14% * var(--lamp)), transparent), transparent 72%); }
 @media (hover: hover) { .glow:hover::before { opacity: 1; } }
 
-@layer components { .field { width: 100%; border-radius: var(--radius-control); border: 1px solid var(--line-strong); background: var(--hover); padding: .6rem .8rem; color: var(--text); transition: border-color .2s, box-shadow .2s, background .2s; } }
-@layer components { .field::placeholder { color: var(--faint); } }
-@layer components { .field:hover { border-color: color-mix(in oklab, var(--text) 32%, transparent); } }
-@layer components { .field:focus { outline: none; border-color: var(--c-accent-text); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 20%, transparent); } }
-@layer components { .field[aria-invalid='true'] { border-color: var(--danger); } }
+/* Fields are a line to write on, not a box: the rule lights up in your color when you write. */
+@layer components {
+  .field { width: 100%; border-radius: var(--radius-control) var(--radius-control) 2px 2px; border: 0; border-bottom: 1.5px solid var(--line-strong); background: var(--hover); padding: .6rem .75rem; color: var(--text);
+    transition: border-color .2s, box-shadow .25s, background .2s; }
+  .field::placeholder { color: var(--faint); }
+  .field:hover { background: var(--press); }
+  .field:focus { outline: none; border-color: var(--c-accent-text); background: color-mix(in oklab, var(--accent) 7%, var(--hover)); box-shadow: 0 1.5px 0 0 var(--c-accent-text); }
+  .field[aria-invalid='true'] { border-color: var(--danger); }
+}
 @media (max-width: 767px) { .field, textarea { font-size: 16px; } }
 
-.skeleton { border-radius: 8px; background: var(--press); animation: breathe 1.6s ease-in-out infinite alternate; }
+.skeleton { border-radius: 5px; background: var(--press); animation: breathe 1.6s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: .45 } to { opacity: 1 } }
-.ambient { position: absolute; border-radius: 50%; filter: blur(90px); opacity: var(--glow); will-change: transform; }
-@keyframes drift-a { to { transform: translate3d(9vw, 7vh, 0) scale(1.15); } }
-@keyframes drift-b { to { transform: translate3d(-8vw, -9vh, 0) scale(.9); } }
-@keyframes typing { 0%, 60%, 100% { opacity: .3; transform: none } 30% { opacity: 1; transform: translateY(-3px) } }
-@keyframes flash { from { background: color-mix(in oklab, var(--accent) 30%, transparent) } }
+@keyframes typing { 0%, 60%, 100% { transform: scaleY(.35); opacity: .45 } 30% { transform: scaleY(1); opacity: 1 } }
+@keyframes flash { from { background: color-mix(in oklab, var(--accent) 28%, transparent) } }
 .flash { animation: flash 2.2s ease-out; }
+/* A line of writing being drawn in: used while something loads. */
+@keyframes scribe { 0% { transform: scaleX(0); transform-origin: left } 50% { transform: scaleX(1); transform-origin: left } 50.01% { transform-origin: right } 100% { transform: scaleX(0); transform-origin: right } }
 
 /* The new theme opens as a circle from the switch. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

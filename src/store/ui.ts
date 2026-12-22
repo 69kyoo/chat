@@ -16,7 +16,7 @@ type Ui = {
 }
 let next = 1
 export const useUi = create<Ui>((set, get) => ({
-  toasts: [], dialog: null, search: false, drawer: null, membersOpen: true,
+  toasts: [], dialog: null, search: false, drawer: null, membersOpen: false,
   toast(t) {
     const id = next++
     set((s) => ({ toasts: [...s.toasts.filter((x) => x.title !== t.title || x.body !== t.body), { ...t, id }].slice(-3) }))

@@ -11,7 +11,7 @@ import { useProfile } from '@/store/profiles'
 import { Button, IconButton } from '@/ui/controls'
 import { Empty, Tilt } from '@/ui/effects'
 import { Menu, useAnchor } from '@/ui/overlays'
-import { Avatar, PresenceDot, RoleBadge, UserName, presenceLabel } from '@/ui/people'
+import { Avatar, PresenceDot, RoleBadge, presenceLabel } from '@/ui/people'
 import { Banner, userActions } from '@/layout/user'
 import { MobileNav } from '@/chat/ChannelPage'
 import { PageLoading } from '@/layout/Shell'
@@ -25,27 +25,28 @@ export default function ProfilePage() {
   if (data === undefined) return <PageLoading />
   if (data === null) return <Empty title="No one here by that name" text="They may have changed their username."><Link to="/" className="tint font-medium hover:underline">Go to your channels</Link></Empty>
   const p = live ?? data.profile, presence = online ?? (data.presence === 'offline' ? 'offline' : data.presence), self = p.id === me?.id, a = data.activity
+  const v = { hide: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }
   return (
     <div className="scroll-area h-full" style={{ '--c': p.accent } as React.CSSProperties}>
-      <div className="relative"><Banner profile={p} className="h-40 sm:h-60" /><div className="absolute top-3 left-4 rounded-control bg-overlay/80 px-2 md:hidden"><MobileNav /></div></div>
-      <m.div initial="hide" animate="show" variants={{ show: { transition: { staggerChildren: 0.05 } } }} className="mx-auto max-w-4xl px-4 pb-16 sm:px-8">
-        <m.div variants={{ hide: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }} className="-mt-14 flex flex-wrap items-end gap-x-5 gap-y-4 sm:-mt-16">
-          <Tilt max={9}><span className="block rounded-[46px] bg-surface p-1.5 shadow-float"><Avatar profile={p} size={124} /></span></Tilt>
-          <div className="min-w-0 flex-1 basis-56 pb-1"><h1 className="display flex flex-wrap items-center gap-x-3 gap-y-1 text-[28px]"><UserName profile={p} className="font-[650]!" /><RoleBadge roleId={p.role_id} always /></h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-4 text-muted"><span>@{p.username}</span><span className="flex items-center gap-2 text-sm"><PresenceDot state={presence} size={10} />{presenceLabel[presence]}</span></p></div>
-          <div className="flex gap-2 pb-1.5">{self && <Button icon={Pencil} onClick={() => navigate('/settings/profile')}>Edit profile</Button>}<IconButton icon={Ellipsis} label="More" size={40} aria-haspopup="menu" className="border border-line-strong" onClick={menu.toggle} /></div>
+      <div className="relative"><Banner profile={p} big className="h-48 sm:h-72" /><div className="absolute top-3 left-4 rounded-control bg-surface px-2 md:hidden"><MobileNav /></div></div>
+      <m.div initial="hide" animate="show" variants={{ show: { transition: { staggerChildren: 0.06 } } }} className="mx-auto max-w-5xl px-4 pb-20 sm:px-10">
+        <m.div variants={v} className="-mt-16 flex flex-wrap items-end gap-x-6 gap-y-4 sm:-mt-20">
+          <Tilt max={8}><span className="block rounded-[30px] bg-surface p-2 shadow-float"><Avatar profile={p} size={132} /></span></Tilt>
+          <div className="flex flex-1 justify-end gap-2 pb-2">{self && <Button icon={Pencil} onClick={() => navigate('/settings/profile')}>Edit profile</Button>}<IconButton icon={Ellipsis} label="More" size={40} aria-haspopup="menu" className="border border-line-strong" onClick={menu.toggle} /></div>
         </m.div>
-        {(data.banned || data.timeout_until) && <p className="mt-5 rounded-xl border border-[color-mix(in_oklab,var(--danger)_35%,transparent)] px-4 py-2.5 text-sm text-danger">{data.banned ? 'This member is banned.' : `Timed out until ${new Date(data.timeout_until!).toLocaleString()}.`}</p>}
-        <div className="mt-8 grid items-start gap-x-12 gap-y-8 md:grid-cols-[1fr_300px]">
-          <m.section variants={{ hide: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }} aria-label="About">
-            <h2 className="mb-2 text-sm font-medium text-faint">About</h2>
-            <p className="max-w-[62ch] text-[17px] leading-relaxed break-words whitespace-pre-line">{p.bio || <span className="text-muted">{self ? 'Your bio is empty. Tell people what you are into.' : `${p.display_name} has not written a bio yet.`}</span>}</p>
-            <ul className="mt-6 grid gap-2 text-sm text-muted"><li className="flex items-center gap-2.5"><CalendarDays size={16} className="tint" />Joined {formatDate(p.created_at)}</li>{data.last_seen_at && presence === 'offline' && <li className="flex items-center gap-2.5"><Clock size={16} className="tint" />Last seen {timeAgo(data.last_seen_at)}</li>}</ul>
+        <m.div variants={v} className="mt-6">
+          <h1 className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="tint display text-[clamp(52px,8vw,104px)] break-words">{p.display_name}</span><RoleBadge roleId={p.role_id} always /></h1>
+          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-muted"><span className="font-semibold text-text">@{p.username}</span><span className="flex items-center gap-2"><PresenceDot state={presence} size={10} />{presenceLabel[presence]}</span><span className="flex items-center gap-2"><CalendarDays size={15} />Joined {formatDate(p.created_at)}</span>{data.last_seen_at && presence === 'offline' && <span className="flex items-center gap-2"><Clock size={15} />Last seen {timeAgo(data.last_seen_at)}</span>}</p>
+        </m.div>
+        {(data.banned || data.timeout_until) && <p className="mt-6 border-l-4 border-danger py-1 pl-4 text-sm font-medium text-danger">{data.banned ? 'This member is banned.' : `Timed out until ${new Date(data.timeout_until!).toLocaleString()}.`}</p>}
+        <div className="mt-12 grid items-start gap-x-16 gap-y-12 md:grid-cols-[1fr_320px]">
+          <m.section variants={v} aria-label="About">
+            <blockquote className="flex max-w-[34ch] gap-5 text-[clamp(22px,2.6vw,30px)] leading-snug font-medium break-words whitespace-pre-line"><span aria-hidden className="w-[5px] shrink-0 rounded-full bg-[var(--c)]" />{p.bio || <span className="text-muted">{self ? 'Your bio is empty. Tell people what you are into.' : `${p.display_name} has not written a bio yet.`}</span>}</blockquote>
           </m.section>
-          <m.section variants={{ hide: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }} aria-label="Activity">
-            <h2 className="mb-3 text-sm font-medium text-faint">Last 12 weeks</h2>
-            {a ? <><Lights days={a.days} />
-              <dl className="mt-5 grid grid-cols-3 gap-3">{[['Messages', a.messages], ['Threads', a.threads], ['Reactions received', a.reactions]].map(([l, n]) => <div key={l}><dd className="text-xl font-semibold">{formatNumber(n as number)}</dd><dt className="text-[13px] leading-tight text-faint">{l}</dt></div>)}</dl></>
+          <m.section variants={v} aria-label="Activity">
+            {a ? <>
+              <dl className="mb-7 grid grid-cols-3 border-y border-line py-4">{[['Messages', a.messages], ['Threads', a.threads], ['Reactions received', a.reactions]].map(([l, n], i) => <div key={l} className={`grid content-start ${i ? 'border-l border-line pl-4' : ''}`}><dd className="num text-[34px] leading-none font-[760] [font-stretch:80%]">{formatNumber(n as number)}</dd><dt className="mt-1 text-[13px] leading-tight text-faint">{l}</dt></div>)}</dl>
+              <h2 className="quiet-label mb-3">Last 12 weeks</h2><Lights days={a.days} /></>
               : <p className="text-sm text-muted">{p.display_name} keeps their activity private.</p>}
           </m.section>
         </div>
@@ -57,5 +58,5 @@ export default function ProfilePage() {
 /** One window per day; the more someone wrote, the brighter it is. */
 function Lights({ days }: { days: { day: string; count: number }[] }) {
   const max = Math.max(4, ...days.map((d) => d.count)), total = days.reduce((n, d) => n + d.count, 0)
-  return <div role="img" aria-label={`${plural(total, 'message')} in the last 12 weeks`} className="grid grid-flow-col grid-rows-7 justify-between gap-1">{days.map((d) => <span key={d.day} data-tip={`${plural(d.count, 'message')} on ${formatDate(d.day)}`} className="h-[17px] w-[13px] rounded-[4px] transition-transform hover:scale-125" style={{ background: d.count ? `color-mix(in oklab, var(--c) ${30 + (70 * Math.sqrt(d.count)) / Math.sqrt(max)}%, var(--surface))` : 'var(--press)' }} />)}</div>
+  return <div role="img" aria-label={`${plural(total, 'message')} in the last 12 weeks`} className="grid grid-flow-col grid-rows-7 justify-between gap-1">{days.map((d) => <span key={d.day} data-tip={`${plural(d.count, 'message')} on ${formatDate(d.day)}`} className="h-[18px] w-[14px] rounded-[3px] transition-transform hover:scale-125" style={{ background: d.count ? `color-mix(in oklab, var(--c) ${30 + (70 * Math.sqrt(d.count)) / Math.sqrt(max)}%, var(--surface))` : 'var(--press)' }} />)}</div>
 }

@@ -17,7 +17,7 @@ const up = async (url) => { for (let i = 0; i < 100; i++) { try { await fetch(ur
 let failed = 0
 const problems = []
 const step = async (name, run) => { const t = Date.now(); try { await run(); console.log(`  ok    ${name} (${Date.now() - t} ms)`) } catch (e) { failed++; console.log(`  FAIL  ${name}\n        ${String(e.message).split('\n').slice(0, 6).join('\n        ')}`) } }
-const browser = await (async () => { for (const channel of ['chrome', 'msedge']) try { return await chromium.launch({ channel }) } catch { /* try the next one */ } throw new Error('Install Chrome or Edge to run this.') })()
+const browser = await (async () => { for (const channel of ['chrome', 'msedge']) try { return await chromium.launch({ channel }) } catch { /* try the next one */ } if (process.env.CHROME_PATH) return chromium.launch({ executablePath: process.env.CHROME_PATH }); throw new Error('Install Chrome or Edge, or set CHROME_PATH, to run this.') })()
 async function open(name, options = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', permissions: ['clipboard-read', 'clipboard-write'], ...options }), page = await context.newPage()
   page.setDefaultTimeout(6000)

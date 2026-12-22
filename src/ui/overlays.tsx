@@ -36,10 +36,11 @@ export function ModalFrame({ title, onClose, children, width = 460, top }: { tit
   useModalFocus(ref)
   return (
     <m.div className={cx('fixed inset-0 z-40 grid justify-items-center overflow-y-auto p-4', top ? 'items-start pt-[12vh]' : 'items-end sm:items-center')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }} style={{ background: 'color-mix(in oklab, var(--bg) 62%, transparent)', backdropFilter: 'blur(6px)' }}>
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }} style={{ background: 'color-mix(in oklab, var(--bg) 78%, transparent)' }}>
       <m.div ref={ref} role="dialog" aria-modal="true" aria-label={title} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } trapTab(e, ref.current) }}
         initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 14, scale: 0.98, transition: quick }} transition={soft}
-        className="w-full rounded-modal border border-line bg-overlay shadow-float" style={{ maxWidth: width }}>{children}</m.div>
+        className="relative w-full overflow-hidden rounded-modal border border-line bg-overlay shadow-float" style={{ maxWidth: width }}>
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />{children}</m.div>
     </m.div>
   )
 }
@@ -47,7 +48,7 @@ export function Modal({ open, ...p }: Parameters<typeof ModalFrame>[0] & { open:
   return createPortal(<AnimatePresence>{open && <ModalFrame {...p} />}</AnimatePresence>, layers())
 }
 export const ModalHeader = ({ title, text, onClose }: { title: string; text?: ReactNode; onClose: () => void }) => (
-  <div className="flex items-start gap-4 p-6 pb-0"><div className="grid flex-1 gap-1.5"><h2 className="display text-lg">{title}</h2>{text && <p className="text-sm leading-relaxed text-muted">{text}</p>}</div><IconButton icon={X} label="Close" tip={false} onClick={onClose} className="-mt-1.5 -mr-2" /></div>
+  <div className="flex items-start gap-4 p-6 pb-0 pl-7"><div className="grid flex-1 gap-1.5"><h2 className="display text-[26px]">{title}</h2>{text && <p className="text-sm leading-relaxed text-muted">{text}</p>}</div><IconButton icon={X} label="Close" tip={false} onClick={onClose} className="-mt-1.5 -mr-2" /></div>
 )
 
 /** Floating panel attached to an element. Flips when there is no room, closes on Escape or outside press. */
@@ -104,10 +105,11 @@ export function Menu({ items, onClose, ...p }: { items: MenuItem[]; onClose: () 
   }
   return (
     <Popover role="menu" onClose={onClose} {...p}>
-      <div ref={ref} onKeyDown={move} className="grid min-w-52 gap-px p-1.5">
+      <div ref={ref} onKeyDown={move} className="grid min-w-56 gap-px p-1.5">
         {list.map((it, i) => it === 'line' ? (i > 0 && i < list.length - 1 && <div key={i} role="separator" className="mx-2 my-1 h-px bg-line" />) : (
           <button key={i} type="button" role="menuitem" onClick={() => { onClose(); it.run() }}
-            className={cx('flex min-h-9 items-center gap-3 rounded-lg px-2.5 py-1.5 text-left text-sm outline-none transition-colors hover:bg-hover focus-visible:bg-hover', it.danger ? 'text-danger' : 'text-text')}>
+            className={cx('group/item relative flex min-h-9 items-center gap-3 rounded-[7px] px-2.5 py-1.5 text-left text-sm outline-none transition-[background-color,padding] duration-150 hover:bg-hover hover:pl-3.5 focus-visible:bg-hover focus-visible:pl-3.5', it.danger ? 'text-danger' : 'text-text')}>
+            <span aria-hidden className={cx('absolute inset-y-2 left-1 w-[3px] scale-y-0 rounded-full transition-transform duration-150 group-hover/item:scale-y-100 group-focus-visible/item:scale-y-100', it.danger ? 'bg-danger' : 'bg-accent')} />
             {it.icon && <it.icon size={16} strokeWidth={1.9} className={it.danger ? '' : 'text-muted'} />}
             <span className="grid flex-1"><span>{it.label}</span>{it.hint && <span className="text-xs text-faint">{it.hint}</span>}</span>
             {it.checked && <Check size={15} className="tint" />}
@@ -147,7 +149,7 @@ export function TooltipLayer() {
   return createPortal(
     <AnimatePresence>
       {tip && <m.div key="tip" aria-hidden className="pointer-events-none fixed z-[70]" style={{ left: tip.x, top: tip.y }} initial={{ opacity: 0, y: tip.below ? -4 : 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.13 }}>
-        <div className={cx('-translate-x-1/2 rounded-lg bg-text px-2.5 py-1 text-xs font-medium whitespace-nowrap text-bg shadow-float', !tip.below && '-translate-y-full')}>{tip.text}</div></m.div>}
+        <div className={cx('-translate-x-1/2 rounded-[6px] bg-text px-2 py-1 text-xs font-semibold whitespace-nowrap text-bg shadow-float', !tip.below && '-translate-y-full')}>{tip.text}</div></m.div>}
     </AnimatePresence>, layers())
 }
 
@@ -164,8 +166,9 @@ function ToastCard({ toast: t, onClose }: { toast: ReturnType<typeof useUi.getSt
   return (
     <m.div layout initial={{ opacity: 0, y: -18, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 40, transition: quick }} transition={spring}
       drag="x" dragSnapToOrigin dragElastic={0.5} dragConstraints={{ left: 0, right: 0 }} onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 90) onClose() }}
-      className="float-panel pointer-events-auto flex w-full max-w-[360px] items-center gap-3 p-3 pr-2">
-      {profile ? <Avatar profile={profile} size={34} /> : <span className={cx('grid size-8 shrink-0 place-items-center rounded-lg', t.tone === 'error' ? 'bg-[color-mix(in_oklab,var(--danger)_16%,transparent)] text-danger' : 'tint-bg tint')}><Icon size={17} /></span>}
+      className="float-panel pointer-events-auto relative flex w-full max-w-[360px] items-center gap-3 overflow-hidden p-3 pr-2 pl-4">
+      <span aria-hidden className={cx('absolute inset-y-0 left-0 w-1', t.tone === 'error' ? 'bg-danger' : 'bg-accent')} />
+      {profile ? <Avatar profile={profile} size={34} /> : <span className={cx('grid size-8 shrink-0 place-items-center rounded-[7px]', t.tone === 'error' ? 'bg-[color-mix(in_oklab,var(--danger)_16%,transparent)] text-danger' : 'tint-bg tint')}><Icon size={17} /></span>}
       <button type="button" disabled={!t.to} onClick={() => { onClose(); if (t.to) navigate(t.to) }} className="grid min-w-0 flex-1 cursor-default text-left enabled:cursor-pointer">
         <span className="text-sm leading-snug font-medium">{t.title}</span>{t.body && <span className="truncate text-[13px] text-muted">{t.body}</span>}
       </button>

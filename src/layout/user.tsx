@@ -8,7 +8,7 @@ import { can, outranks, useApp } from '@/store/app'
 import { attempt, toastOk, useUi } from '@/store/ui'
 import { formatDate } from '@/lib/format'
 import { Popover, type MenuItem } from '@/ui/overlays'
-import { Avatar, PresenceDot, RoleBadge, UserName, presenceLabel } from '@/ui/people'
+import { Avatar, PresenceDot, RoleBadge, presenceLabel } from '@/ui/people'
 
 /** Every action the signed-in person may take on someone. Used by cards, profiles, member lists and the dashboard. */
 export function userActions(user: Profile, navigate: (to: string) => void, opts: { profile?: boolean; done?: () => void } = {}): MenuItem[] {
@@ -27,11 +27,13 @@ export function userActions(user: Profile, navigate: (to: string) => void, opts:
   ]
 }
 
-export const Banner = ({ profile, className }: { profile?: Profile; className?: string }) => {
+/** A person's banner: their picture, or their own color with their name set large across it. */
+export const Banner = ({ profile, className, big }: { profile?: Profile; className?: string; big?: boolean }) => {
   const url = pictureUrl('banners', profile?.banner_path ?? null), c = profile?.accent ?? '#8fa6ad'
   return (
-    <div className={className} style={{ background: `radial-gradient(120% 160% at 12% 0%, ${c}, transparent 62%), radial-gradient(90% 140% at 92% 110%, color-mix(in oklab, ${c} 55%, #3f93a8), transparent 70%), #21404b` }}>
-      {url && <img src={url} alt="" className="size-full object-cover" />}
+    <div className={`relative overflow-hidden ${className ?? ''}`} style={{ background: c }}>
+      {url ? <img src={url} alt="" className="size-full object-cover" />
+        : <span aria-hidden className="wordmark absolute -bottom-[.18em] -left-[.04em] whitespace-nowrap text-[color-mix(in_oklab,#14161c_16%,transparent)] select-none" style={{ fontSize: big ? 'clamp(120px, 19vw, 300px)' : 92 }}>{profile?.username ?? ''}</span>}
     </div>
   )
 }
@@ -45,16 +47,16 @@ export function UserCard({ user, anchor, onClose }: { user: Profile; anchor: HTM
         <Banner profile={user} className="h-20" />
         <div className="px-4 pb-4">
           <div className="-mt-8 mb-2.5 flex items-end justify-between">
-            <span className="rounded-[25px] bg-overlay p-1"><Avatar profile={user} size={64} /></span>
+            <span className="rounded-[18px] bg-overlay p-1"><Avatar profile={user} size={64} /></span>
             <span className="flex items-center gap-1.5 pb-1 text-[13px] text-muted"><PresenceDot state={presence} size={10} ring="var(--overlay)" />{presenceLabel[presence]}</span>
           </div>
-          <div className="flex min-w-0 items-center gap-2"><UserName profile={user} className="text-base" /><RoleBadge roleId={user.role_id} /></div>
+          <div className="flex min-w-0 items-center gap-2"><span className="tint display truncate text-[26px]">{user.display_name}</span><RoleBadge roleId={user.role_id} /></div>
           <p className="text-[13px] text-faint">@{user.username}</p>
           {user.bio && <p className="mt-2.5 line-clamp-4 text-sm leading-relaxed break-words whitespace-pre-line">{user.bio}</p>}
           <p className="mt-2.5 min-h-5 text-[13px] text-faint">Joined {formatDate(user.created_at)}{details?.activity ? `, ${details.activity.messages} messages` : ''}</p>
           <div className="mt-3 flex gap-2">
-            <Link to={`/u/${user.username}`} onClick={onClose} className="glow flex h-9 flex-1 items-center justify-center gap-2 rounded-control border border-line-strong text-sm font-medium"><UserRound size={16} />View profile</Link>
-            <button type="button" onClick={() => { onClose(); dispatchEvent(new CustomEvent('chat:mention', { detail: user.username })) }} className="glow flex h-9 flex-1 items-center justify-center gap-2 rounded-control border border-line-strong text-sm font-medium"><AtSign size={16} />Mention</button>
+            <Link to={`/u/${user.username}`} onClick={onClose} className="glow flex h-9 flex-1 items-center justify-center gap-2 rounded-control bg-text text-sm font-semibold text-surface transition-transform hover:-translate-y-px"><UserRound size={16} />View profile</Link>
+            <button type="button" onClick={() => { onClose(); dispatchEvent(new CustomEvent('chat:mention', { detail: user.username })) }} className="glow flex h-9 flex-1 items-center justify-center gap-2 rounded-control border border-line-strong text-sm font-semibold hover:bg-hover"><AtSign size={16} />Mention</button>
           </div>
         </div>
       </div>

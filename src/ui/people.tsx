@@ -33,7 +33,7 @@ export const Avatar = memo(function Avatar({ profile, size = 40, status, ring }:
   const accent = profile?.accent ?? '#8fa6ad', dot = Math.max(9, Math.round(size * 0.28))
   return (
     <span className="relative block shrink-0" style={{ width: size, height: size }}>
-      <span className="grid size-full place-items-center overflow-hidden font-bold select-none" style={{ borderRadius: size * 0.32, fontSize: size * 0.37, letterSpacing: '-.02em', background: `linear-gradient(150deg, ${accent}, color-mix(in oklab, ${accent} 68%, #12303a))`, color: '#10222a' }}>
+      <span className="grid size-full place-items-center overflow-hidden font-bold select-none" style={{ borderRadius: Math.max(5, size * 0.24), fontSize: size * 0.36, fontStretch: '100%', letterSpacing: '-.02em', background: accent, boxShadow: 'inset 0 -2px 0 rgb(0 0 0 / .12)', color: '#14161c' }}>
         {url ? <img src={url} alt="" loading="lazy" decoding="async" width={size} height={size} className="size-full object-cover" /> : <span aria-hidden>{profile ? initials(profile.display_name) : ''}</span>}
       </span>
       {presence && <span className="absolute" style={{ right: -dot * 0.22, bottom: -dot * 0.22 }}><PresenceDot state={presence} size={dot} ring={ring} /></span>}
@@ -50,8 +50,8 @@ export const RoleBadge = memo(function RoleBadge({ roleId, always, compact }: { 
   const Icon = roleIcon[role.id] ?? Gem
   return (
     <span style={{ '--c': role.color } as React.CSSProperties} data-tip={compact ? role.name : undefined}
-      className={cx('inline-flex shrink-0 items-center gap-1 rounded-md align-middle text-[11px] leading-none font-semibold whitespace-nowrap', compact ? 'p-1' : 'px-1.5 py-1',
-        role.id === 'owner' ? 'bg-[var(--c)] text-[#10222a] shadow-[0_0_14px_-3px_var(--c)]' : role.id === 'administrator' ? 'tint tint-bg' : 'tint border border-[color-mix(in_oklab,var(--c)_40%,transparent)]')}>
+      className={cx('inline-flex shrink-0 items-center gap-1 align-middle text-[11.5px] leading-none font-semibold whitespace-nowrap', compact ? 'rounded-[5px] p-1' : 'rounded-[5px] px-1.5 py-[3px]',
+        role.id === 'owner' ? 'bg-[var(--c)] text-[#14161c]' : role.id === 'administrator' ? 'tint tint-bg' : 'tint')}>
       {role.id !== 'user' && <Icon size={11} strokeWidth={2.6} aria-hidden />}{compact ? <span className="sr-only">{role.name}</span> : role.name}
     </span>
   )
