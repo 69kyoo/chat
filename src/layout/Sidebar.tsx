@@ -22,17 +22,17 @@ export const channelIcon = (c: Channel) => (c.is_private ? Lock : c.kind === 'fo
 const kindIcon = (c: Channel) => (c.is_private ? Lock : c.kind === 'forum' ? MessagesSquare : c.is_locked ? Megaphone : null)
 const kindLabel = (c: Channel) => (c.is_private ? 'private' : c.kind === 'forum' ? 'threads' : c.is_locked ? 'announcements only' : '')
 
-/** A room name in the index. It widens as the cursor comes near, the way a reader's eye lingers. */
+/** A room name in the index. It leans toward the cursor as it comes near. */
 function Room({ channel: c, group, y }: { channel: Channel; group: string; y: MotionValue<number> }) {
   const Kind = kindIcon(c), active = useLocation().pathname.split('/').slice(1, 3).join('/') === `c/${c.slug}`
   const loud = c.unread > 0 && !active, ref = useRef<HTMLAnchorElement>(null)
   const near = useTransform(y, (v) => { const r = ref.current?.getBoundingClientRect(); return r ? Math.max(0, 1 - Math.abs(v - r.top - r.height / 2) / 70) : 0 })
-  const width = useSpring(near, { stiffness: 200, damping: 26 }), stretch = useTransform(width, (v) => `${(active ? 92 : 74) + v * (active ? 8 : 22)}%`)
+  const width = useSpring(near, { stiffness: 200, damping: 26 }), nudge = useTransform(width, (v) => v * 6)
   return (
     <NavLink ref={ref} to={`/c/${c.slug}`} aria-label={`${c.name}${c.unread ? `, ${c.unread} unread` : ''}${c.mentions ? `, ${c.mentions} for you` : ''}`}
       className={cx('group relative flex min-h-10 items-center gap-2 py-0.5 pr-2 pl-5 transition-colors', active ? 'text-text' : loud ? 'text-text' : 'text-muted hover:text-text')}>
       {active && <m.span layoutId={`room-${group}`} transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}
-      <m.span style={{ fontStretch: stretch }} className={cx('min-w-0 truncate text-[23px] leading-tight tracking-[-.01em]', active ? 'font-[720]' : loud ? 'font-[640]' : 'font-[440]')}>{c.name}</m.span>
+      <m.span style={{ x: nudge }} className={cx('min-w-0 truncate text-[19px] leading-tight tracking-[-.015em]', active ? 'font-bold' : loud ? 'font-semibold' : 'font-normal')}>{c.name}</m.span>
       {Kind && <Kind size={13} strokeWidth={2.2} aria-label={kindLabel(c)} className="mt-1 shrink-0 text-faint" />}
       <AnimatePresence initial={false}>
         {!active && c.mentions > 0 ? <m.span key="m" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={spring} className="num -mt-3 grid h-[18px] min-w-[18px] place-items-center rounded-[5px] bg-accent px-1 text-[11px] font-bold text-on-accent">{c.mentions}</m.span>

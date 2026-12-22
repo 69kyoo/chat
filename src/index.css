@@ -57,8 +57,8 @@
 }
 
 /* Set type. Condensed for names of places, wide for the name of the whole platform. */
-@utility display { font-stretch: 78%; font-weight: 640; letter-spacing: -.005em; line-height: 1.02; }
-@utility wordmark { font-stretch: 125%; font-weight: 820; letter-spacing: -.03em; line-height: .9; }
+@utility display { font-weight: 700; letter-spacing: -.025em; line-height: 1.05; }
+@utility wordmark { font-weight: 820; letter-spacing: -.03em; line-height: .9; }
 @utility quiet-label { font-size: 13px; font-weight: 500; color: var(--faint); letter-spacing: .005em; }
 /* Any person or role color as readable text in both themes: set --c on the element. */
 @utility tint { color: var(--c, var(--accent)); [data-theme=light] & { color: oklch(from var(--c, var(--accent)) .48 max(c * .85, .07) h); } }

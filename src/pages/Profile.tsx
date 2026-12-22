@@ -45,7 +45,7 @@ export default function ProfilePage() {
           </m.section>
           <m.section variants={v} aria-label="Activity">
             {a ? <>
-              <dl className="mb-7 grid grid-cols-3 border-y border-line py-4">{[['Messages', a.messages], ['Threads', a.threads], ['Reactions received', a.reactions]].map(([l, n], i) => <div key={l} className={`grid content-start ${i ? 'border-l border-line pl-4' : ''}`}><dd className="num text-[34px] leading-none font-[760] [font-stretch:80%]">{formatNumber(n as number)}</dd><dt className="mt-1 text-[13px] leading-tight text-faint">{l}</dt></div>)}</dl>
+              <dl className="mb-7 grid grid-cols-3 border-y border-line py-4">{[['Messages', a.messages], ['Threads', a.threads], ['Reactions received', a.reactions]].map(([l, n], i) => <div key={l} className={`grid content-start ${i ? 'border-l border-line pl-4' : ''}`}><dd className="num text-[34px] leading-none font-[760]">{formatNumber(n as number)}</dd><dt className="mt-1 text-[13px] leading-tight text-faint">{l}</dt></div>)}</dl>
               <h2 className="quiet-label mb-3">Last 12 weeks</h2><Lights days={a.days} /></>
               : <p className="text-sm text-muted">{p.display_name} keeps their activity private.</p>}
           </m.section>

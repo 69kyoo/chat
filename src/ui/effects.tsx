@@ -48,12 +48,12 @@ export function usePointerX() {
   }, [x])
   return x
 }
-/** A letter that grows wider as the cursor comes near. */
+/** A letter that rises as the cursor comes near. */
 export function Letter({ children, x, from = 88, to = 125, reach = 260 }: { children: string; x: MotionValue<number>; from?: number; to?: number; reach?: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   const near = useTransform(x, (v) => { const r = ref.current?.getBoundingClientRect(); return r ? Math.max(0, 1 - Math.abs(v - r.left - r.width / 2) / reach) : 0 })
-  const width = useSpring(near, { stiffness: 160, damping: 22 }), stretch = useTransform(width, (v) => `${from + v * (to - from)}%`)
-  return <m.span ref={ref} style={{ fontStretch: stretch }}>{children}</m.span>
+  const width = useSpring(near, { stiffness: 160, damping: 22 }), lift = useTransform(width, (v) => -v * (to - from) * 0.25)
+  return <m.span ref={ref} className="inline-block" style={{ y: lift }}>{children}</m.span>
 }
 export function Wordmark({ text, className }: { text: string; className?: string }) {
   const x = usePointerX()

@@ -24,11 +24,11 @@ export const accents: [string, string][] = [['#ffc061', 'Lamp'], ['#ff8a7a', 'Co
 export function TabbedPage({ title, base, tabs: list, current, children, wide }: { title: string; base: string; tabs: { id: string; label: string; icon: typeof Bell; badge?: number }[]; current: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="scroll-area h-full">
-      <div className={cx('mx-auto grid gap-x-12 px-4 pt-6 pb-16 sm:px-8 md:grid-cols-[190px_minmax(0,1fr)] md:pt-10', wide ? 'max-w-[1320px]' : 'max-w-6xl')}>
+      <div className={cx('mx-auto grid gap-x-12 px-4 pt-6 pb-16 sm:px-8 md:grid-cols-[220px_minmax(0,1fr)] md:pt-10', wide ? 'max-w-[1320px]' : 'max-w-6xl')}>
         <header className="md:sticky md:top-10 md:self-start">
-          <div className="flex items-center gap-2"><MobileNav /><h1 className="display text-[44px] md:text-[52px]">{title}</h1></div>
+          <div className="flex items-center gap-2"><MobileNav /><h1 className="display text-[36px] md:text-[34px] lg:text-[40px]">{title}</h1></div>
           <nav aria-label={title} className="-mx-4 mt-4 mb-8 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] md:mx-0 md:mt-8 md:mb-0 md:grid md:gap-0 md:border-0 md:px-0">
-            {list.map((t) => <NavLink key={t.id} to={`${base}/${t.id}`} replace className={cx('relative flex h-10 shrink-0 items-center gap-2 px-2 text-[15px] whitespace-nowrap transition-colors md:h-9 md:pl-4 md:text-[17px] md:[font-stretch:88%]', t.id === current ? 'font-bold text-text' : 'font-medium text-muted hover:text-text')}>
+            {list.map((t) => <NavLink key={t.id} to={`${base}/${t.id}`} replace className={cx('relative flex h-10 shrink-0 items-center gap-2 px-2 text-[15px] whitespace-nowrap transition-colors md:h-9 md:pl-4 md:text-[17px]', t.id === current ? 'font-bold text-text' : 'font-medium text-muted hover:text-text')}>
               {t.label}{!!t.badge && <span className="mark tint">{t.badge}</span>}
               {t.id === current && <m.span layoutId={`tab-${base}`} transition={spring} className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-accent md:inset-x-auto md:top-1.5 md:bottom-1.5 md:left-0 md:h-auto md:w-1" />}</NavLink>)}
           </nav>

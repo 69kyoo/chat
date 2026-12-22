@@ -22,7 +22,7 @@ export function Overview() {
     <div className="grid gap-8">
       <dl className="grid grid-cols-2 gap-y-6 border-t border-line pt-6 lg:grid-cols-4">
         {[['Members', s.users, `${formatNumber(s.users_week)} joined this week`], ['Active today', s.active_day, `${formatNumber(s.online)} online now`], ['Messages', s.messages, `${formatNumber(s.messages_day)} in the last 24 hours`], ['Open reports', s.open_reports, plural(s.active_bans, 'active ban')]].map(([label, n, note], i) => (
-          <div key={label} className={`grid content-start px-5 first:pl-0 ${i % 2 ? 'border-l border-line' : ''} lg:border-l lg:first:border-l-0`}><dt className="order-2 text-[15px] font-semibold">{label}</dt><dd className="num order-1 text-[clamp(48px,5vw,72px)] leading-none font-[760] tracking-[-.03em] [font-stretch:80%]"><Count to={n as number} /></dd><dd className="order-3 text-[13px] text-faint">{note}</dd></div>))}
+          <div key={label} className={`grid content-start px-5 first:pl-0 ${i % 2 ? 'border-l border-line' : ''} lg:border-l lg:first:border-l-0`}><dt className="order-2 text-[15px] font-semibold">{label}</dt><dd className="num order-1 text-[clamp(48px,5vw,72px)] leading-none font-[760] tracking-[-.03em]"><Count to={n as number} /></dd><dd className="order-3 text-[13px] text-faint">{note}</dd></div>))}
       </dl>
       <Daily days={s.daily} />
       <Panel className="py-6"><h2 className="display text-[28px]">Busiest channels</h2><p className="mb-4 text-[13px] text-faint">Messages in the last 30 days</p>
