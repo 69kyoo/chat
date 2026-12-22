@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/mona-sans/wdth.css';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Dusk: deep petrol surfaces, and light that comes from people. --accent is the signed-in person's own color. */
+:root {
+  --accent: #ffc061;
+  --on-accent: #10222a;
+  --bg: #e4ebea; --surface: #fafcfb; --raised: #eef3f2; --overlay: #ffffff; --hover: rgb(18 52 62 / .055); --press: rgb(18 52 62 / .1);
+  --line: rgb(18 52 62 / .11); --line-strong: rgb(18 52 62 / .2);
+  --text: #11262d; --muted: #486069; --faint: #5d747d; --danger: #b3282d; --ok: #1f7a5c;
+  --tint-share: 46%; --tint-base: #08191f; --glow: .22; --unlit: rgb(18 52 62 / .07);
+  --shadow-sheet: 0 1px 2px rgb(18 52 62 / .05), 0 12px 32px -18px rgb(18 52 62 / .22);
+  --shadow-float: 0 2px 6px rgb(18 52 62 / .06), 0 24px 56px -16px rgb(18 52 62 / .3);
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --bg: #0c171c; --surface: #122229; --raised: #182c34; --overlay: #1b313a; --hover: rgb(190 228 238 / .055); --press: rgb(190 228 238 / .1);
+  --line: rgb(190 228 238 / .085); --line-strong: rgb(190 228 238 / .17);
+  --text: #e9f1f2; --muted: #9db2b9; --faint: #7f969e; --danger: #ff958c; --ok: #6fd6ae;
+  --tint-share: 100%; --tint-base: #fff; --glow: .13; --unlit: rgb(190 228 238 / .05);
+  --shadow-sheet: 0 1px 0 rgb(255 255 255 / .03) inset, 0 20px 48px -28px rgb(0 0 0 / .7);
+  --shadow-float: 0 1px 0 rgb(255 255 255 / .05) inset, 0 28px 64px -16px rgb(0 0 0 / .65);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-*: initial;
+  --color-white: #fff; --color-black: #000; --color-transparent: transparent; --color-current: currentColor;
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised); --color-overlay: var(--overlay);
+  --color-hover: var(--hover); --color-press: var(--press); --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-text: var(--text); --color-muted: var(--muted); --color-faint: var(--faint); --color-danger: var(--danger); --color-ok: var(--ok);
+  --color-accent: var(--accent); --color-on-accent: var(--on-accent);
+  --shadow-sheet: var(--shadow-sheet); --shadow-float: var(--shadow-float);
+  --radius-control: 10px; --radius-panel: 18px; --radius-float: 14px; --radius-modal: 22px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; font-synthesis: none; }
+  button, [role='button'], [role='menuitem'], [role='option'], summary, label:has(input) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--c-accent-text, var(--accent)); outline-offset: 2px; border-radius: 8px; }
+  ::selection { background: color-mix(in oklab, var(--accent) 38%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  h1, h2, h3 { text-wrap: balance; }
+  html { --c-accent-text: var(--accent); --c-bar: var(--accent); background: var(--bg); }
+  html[data-theme=light] { --c-accent-text: oklch(from var(--accent) .5 max(c * .8, .06) h); --c-bar: oklch(from var(--accent) .64 max(c, .06) h); }
+}
+
+/* Wide cut for names of places: the wordmark, channel and page titles. */
+@utility display { font-stretch: 118%; font-weight: 650; letter-spacing: -.012em; line-height: 1.15; }
+/* Any person or role color as readable text in both themes: set --c on the element. */
+@utility tint { color: var(--c, var(--accent)); [data-theme=light] & { color: oklch(from var(--c, var(--accent)) .5 max(c * .8, .06) h); } }
+@utility tint-bg { background: color-mix(in oklab, var(--c, var(--accent)) 16%, transparent); }
+@utility float-panel { background: color-mix(in oklab, var(--overlay) 88%, transparent); backdrop-filter: blur(22px) saturate(1.4); border: 1px solid var(--line); border-radius: var(--radius-float); box-shadow: var(--shadow-float); }
+@utility scroll-area { overflow-y: auto; overscroll-behavior: contain; scroll-behavior: auto; }
+@utility num { font-variant-numeric: lining-nums; }
+
+/* Surfaces that catch light near the cursor. --mx/--my are set by lib/pointer.ts. */
+.glow { position: relative; isolation: isolate; }
+.glow::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--c, var(--accent)) 24%, transparent), transparent 72%); }
+@media (hover: hover) { .glow:hover::before { opacity: 1; } }
+
+@layer components { .field { width: 100%; border-radius: var(--radius-control); border: 1px solid var(--line-strong); background: var(--hover); padding: .6rem .8rem; color: var(--text); transition: border-color .2s, box-shadow .2s, background .2s; } }
+@layer components { .field::placeholder { color: var(--faint); } }
+@layer components { .field:hover { border-color: color-mix(in oklab, var(--text) 32%, transparent); } }
+@layer components { .field:focus { outline: none; border-color: var(--c-accent-text); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 20%, transparent); } }
+@layer components { .field[aria-invalid='true'] { border-color: var(--danger); } }
+@media (max-width: 767px) { .field, textarea { font-size: 16px; } }
+
+.skeleton { border-radius: 8px; background: var(--press); animation: breathe 1.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .45 } to { opacity: 1 } }
+.ambient { position: absolute; border-radius: 50%; filter: blur(90px); opacity: var(--glow); will-change: transform; }
+@keyframes drift-a { to { transform: translate3d(9vw, 7vh, 0) scale(1.15); } }
+@keyframes drift-b { to { transform: translate3d(-8vw, -9vh, 0) scale(.9); } }
+@keyframes typing { 0%, 60%, 100% { opacity: .3; transform: none } 30% { opacity: 1; transform: translateY(-3px) } }
+@keyframes flash { from { background: color-mix(in oklab, var(--accent) 30%, transparent) } }
+.flash { animation: flash 2.2s ease-out; }
+
+/* The new theme opens as a circle from the switch. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,63 @@
+import { Suspense, useEffect } from 'react'
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
+import { Megaphone, WifiOff } from 'lucide-react'
+import { useLocation, useOutlet } from 'react-router'
+import { useApp } from '@/store/app'
+import { useUi } from '@/store/ui'
+import { soft } from '@/lib/motion'
+import { Ambient } from '@/ui/effects'
+import { SearchPalette } from './Search'
+import { Sidebar } from './Sidebar'
+
+export function PageLoading() {
+  return <div className="grid h-full content-start gap-4 p-8" aria-busy="true" aria-label="Loading"><div className="skeleton h-7 w-52" /><div className="skeleton h-4 w-80 max-w-full" /><div className="skeleton mt-4 h-40 w-full rounded-panel" /><div className="skeleton h-40 w-full rounded-panel" /></div>
+}
+
+export function Shell() {
+  const { drawer, search } = useUi(), location = useLocation(), outlet = useOutlet()
+  const { platform, live, channels, unreadNotifications } = useApp()
+  const section = location.pathname.split('/')[1]
+  useEffect(() => useUi.setState({ drawer: null }), [location.pathname])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); useUi.setState((s) => ({ search: !s.search })) } }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [])
+  const waiting = channels.some((c) => c.unread)
+  useEffect(() => { document.title = `${unreadNotifications ? `(${unreadNotifications}) ` : waiting ? '• ' : ''}${platform.name}` }, [unreadNotifications, waiting, platform.name])
+  return (
+    <>
+      <Ambient />
+      <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+      <div className="relative flex h-dvh gap-2 md:p-2">
+        <div className="hidden w-[264px] shrink-0 md:block"><Sidebar id="desktop" /></div>
+        <AnimatePresence>
+          {drawer === 'nav' && (
+            <m.div key="nav" className="fixed inset-0 z-30 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <div className="absolute inset-0 bg-black/45 backdrop-blur-[3px]" onClick={() => useUi.setState({ drawer: null })} />
+              <m.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={soft} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.6, right: 0 }} onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -400) useUi.setState({ drawer: null }) }}
+                className="absolute inset-y-0 left-0 w-[300px] max-w-[86vw] border-r border-line bg-bg p-1"><Sidebar id="mobile" /></m.div>
+            </m.div>
+          )}
+        </AnimatePresence>
+        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface outline-none md:rounded-panel md:border md:border-line md:shadow-sheet">
+          <AnimatePresence initial={false}>
+            {!live && <Strip key="offline" icon={WifiOff} text="Reconnecting. New messages will appear when you are back online." />}
+            {live && platform.announcement && <Strip key="news" icon={Megaphone} text={platform.announcement} />}
+          </AnimatePresence>
+          <AnimatePresence mode="wait" initial={false}>
+            <m.div key={section} className="min-h-0 flex-1" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
+              <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+            </m.div>
+          </AnimatePresence>
+        </main>
+      </div>
+      <AnimatePresence>{search && <SearchPalette />}</AnimatePresence>
+    </>
+  )
+}
+const Strip = ({ icon: Icon, text }: { icon: typeof WifiOff; text: string }) => (
+  <m.div role="status" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="shrink-0 overflow-hidden border-b border-line">
+    <div className="tint-bg flex items-center justify-center gap-2.5 px-4 py-2 text-center text-[13px] font-medium"><Icon size={15} className="tint shrink-0" />{text}</div>
+  </m.div>
+)
