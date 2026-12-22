@@ -14,9 +14,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        # Public values of the live "chat" project. Repository variables of the same name override them.
+        # Never put the secret or service_role key here.
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://tvhgnriohkxxsrjxdlth.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_9l5kVdpRz9tRbtUXrHeh4Q_RyOmOBGI' }}
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:
