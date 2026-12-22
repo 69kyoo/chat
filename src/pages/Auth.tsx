@@ -18,7 +18,7 @@ const copy: Record<Mode, { title: string; text: string; action: string }> = {
   forgot: { title: 'Reset your password', text: 'Enter your email and we will send you a link.', action: 'Send link' },
   reset: { title: 'Choose a new password', text: 'You will stay logged in on this device.', action: 'Save password' },
 }
-function explain(message: string, code?: string) {
+function explain(message: string, code?: string, mode?: Mode) {
   if (/invalid login/i.test(message)) return 'The email or password is wrong.'
   if (/already registered/i.test(message)) return 'There is already an account with this email. Log in instead.'
   if (/not confirmed/i.test(message)) return 'Confirm your email first. The link is in your inbox.'
@@ -26,7 +26,7 @@ function explain(message: string, code?: string) {
   if (code === 'weak_password' || /password should/i.test(message)) return 'Choose a stronger password with at least 8 characters.'
   if (/same.*password|different from the old/i.test(message)) return 'Choose a password you have not used before.'
   if (code === 'email_address_not_authorized') return 'This site cannot send email to your address yet. Tell the owner to connect an email sender.'
-  if (/rate limit|too many|security purposes/i.test(message)) return 'Too many attempts. Wait a minute, then try again.'
+  if (mode !== 'register' && /rate limit|too many|security purposes/i.test(message)) return 'Too many attempts. Wait a minute, then try again.'
   if (/fetch|network/i.test(message)) return 'No connection. Check your internet and try again.'
   return 'That did not work. Try again in a moment.'
 }
@@ -75,7 +75,7 @@ export default function Auth({ mode }: { mode: Mode }) {
         if (!data.session) setSent(`We sent a link to ${f.email}. Open it to finish creating your account.`)
       } else if (mode === 'forgot') { const { error } = await auth.resetPasswordForEmail(f.email, { redirectTo: `${site}/reset` }); if (error) throw error; setSent(`If ${f.email} has an account, a link is on its way. It can take a minute.`) }
       else { const { error } = await auth.updateUser({ password: f.password }); if (error) throw error; toastOk('Password saved'); useApp.setState({ recovering: false }); navigate('/', { replace: true }) }
-    } catch (err) { const x = err as { message: string; code?: string }; setError(explain(x.message, x.code)) } finally { setBusy(false) }
+    } catch (err) { const x = err as { message: string; code?: string }; setError(explain(x.message, x.code, mode)) } finally { setBusy(false) }
   }
   const closed = mode === 'register' && !info.registration_open, orphan = mode === 'reset' && !useApp.getState().recovering
   const nameError = f.username && !nameValid ? 'Use 3 to 20 letters, numbers or underscores.' : free === false ? 'That username is taken.' : null
