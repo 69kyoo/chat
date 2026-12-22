@@ -159,6 +159,13 @@ export function markRead(channel: string) {
   }
   markReadSoon(channel)
 }
+/** Marks every room as read, each on the server, then clears the counts here. */
+export async function markAllRead() {
+  const list = get().channels.filter((c) => c.unread || c.mentions)
+  if (!list.length) return
+  set((s) => ({ channels: s.channels.map((c) => ({ ...c, unread: 0, mentions: 0 })), unreadNotifications: Math.max(0, s.unreadNotifications - list.reduce((n, c) => n + c.mentions, 0)) }))
+  await Promise.all(list.map((c) => rpc('mark_read', { p_channel: c.id })))
+}
 export async function loadNotifications() {
   const list = await read<Notification[]>(supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(40))
   needProfiles(list.map((n) => n.actor_id)); set({ notifications: list })

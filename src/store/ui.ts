@@ -9,6 +9,9 @@ export type Dialog =
   | { type: 'channel'; channel?: Channel }
   | { type: 'thread'; channel: Channel }
   | { type: 'moderate-channel'; channel: Channel }
+  | { type: 'status' }
+  | { type: 'shortcuts' }
+  | { type: 'history'; message: Message }
 
 type Ui = {
   toasts: Toast[]; dialog: Dialog | null; search: boolean; drawer: 'nav' | 'members' | null; membersOpen: boolean

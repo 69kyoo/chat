@@ -10,7 +10,8 @@ import { supabase } from '@/lib/supabase'
 import { useTheme, type ThemePref } from '@/lib/theme'
 import type { Profile, Settings as Prefs } from '@/lib/types'
 import { saveProfile, saveSettings, signOut, useApp, useCan } from '@/store/app'
-import { attempt, toastError, toastOk } from '@/store/ui'
+import { setDensity, usePersonal } from '@/store/personal'
+import { attempt, toastError, toastOk, useUi } from '@/store/ui'
 import { Button, Field, PasswordInput, Segments, Switch, TextArea, TextInput } from '@/ui/controls'
 import { Tilt } from '@/ui/effects'
 import { Avatar, RoleBadge, UserName } from '@/ui/people'
@@ -60,6 +61,7 @@ function ProfileTab() {
     <div className="grid items-start gap-10 md:grid-cols-[1fr_300px]">
       <form className="grid gap-5" onSubmit={async (e) => { e.preventDefault(); setBusy(true); if (await attempt(() => saveProfile({ username: f.username, display_name: f.display_name, bio: f.bio, accent: f.accent }), 'Profile saved')) setF(useApp.getState().me!); setBusy(false) }}>
         <div className="grid gap-3 sm:grid-cols-2"><PictureButton label="Profile picture" has={!!me.avatar_path} busy={uploading === 'avatar'} onPick={(x) => void picture('avatar', x)} /><PictureButton label="Banner" has={!!me.banner_path} busy={uploading === 'banner'} onPick={(x) => void picture('banner', x)} /></div>
+        <div className="flex items-center justify-between gap-4 border-y border-line py-3"><span className="grid min-w-0"><span className="text-[13px] font-semibold text-muted">Status</span><span className="truncate text-[15px]">{me.status || <span className="text-faint">No status set</span>}</span></span><Button size="sm" onClick={() => useUi.getState().open({ type: 'status' })}>{me.status ? 'Change' : 'Set a status'}</Button></div>
         <Field label="Display name">{(p) => <TextInput {...p} required maxLength={32} value={f.display_name} onChange={(e) => patch({ display_name: e.target.value })} />}</Field>
         <Field label="Username" hint="People mention you with this. Letters, numbers and underscores.">{(p) => <TextInput {...p} required pattern="[a-z0-9_]{3,20}" maxLength={20} value={f.username} onChange={(e) => patch({ username: e.target.value.toLowerCase() })} />}</Field>
         <Field label="Bio" hint={`${300 - f.bio.length} characters left`}>{(p) => <TextArea {...p} rows={4} maxLength={300} value={f.bio} onChange={(e) => patch({ bio: e.target.value })} />}</Field>
@@ -83,8 +85,14 @@ function PictureButton({ label, has, busy, onPick }: { label: string; has: boole
   )
 }
 function AppearanceTab() {
-  const { pref, set } = useTheme()
-  return <Section title="Theme" text="System follows the setting of your device."><Segments<ThemePref> label="Theme" className="justify-self-start" value={pref} onChange={(v, el) => { const r = el.getBoundingClientRect(); set(v, { x: r.left + r.width / 2, y: r.top + r.height / 2 }) }} options={[{ value: 'system', label: 'System', icon: Monitor }, { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }]} /><p className="text-sm text-muted">Animations follow your device too. Turn on “reduce motion” there to switch them off here.</p></Section>
+  const { pref, set } = useTheme(), density = usePersonal((x) => x.density)
+  return <>
+    <Section title="Theme" text="System follows the setting of your device."><Segments<ThemePref> label="Theme" className="justify-self-start" value={pref} onChange={(v, el) => { const r = el.getBoundingClientRect(); set(v, { x: r.left + r.width / 2, y: r.top + r.height / 2 }) }} options={[{ value: 'system', label: 'System', icon: Monitor }, { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }]} /><p className="text-sm text-muted">Animations follow your device too. Turn on “reduce motion” there to switch them off here.</p></Section>
+    <Section title="Spacing" text="Compact fits more messages on screen. This choice stays on this device.">
+      <Segments<'comfortable' | 'compact'> label="Spacing" className="justify-self-start" value={density} onChange={setDensity} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
+      <div aria-hidden className="mt-5 grid max-w-md rounded-[10px] border border-line px-4 py-3">{['Morning! Coffee is on.', 'Thanks, on my way.', 'See you at ten.'].map((t, i) => <p key={t} className={cx('grid grid-cols-[64px_1fr] gap-3 text-[14px] transition-[padding] duration-300', density === 'compact' ? 'py-0.5' : 'py-1.5')}><b className="tint text-right text-[13px]" style={{ '--c': ['#ffc061', '#73b8ff', '#f28cbd'][i] } as React.CSSProperties}>{['Mira', 'Tom', 'Lena'][i]}</b>{t}</p>)}</div>
+    </Section>
+  </>
 }
 function Toggle({ k, label, hint }: { k: keyof Prefs; label: string; hint: string }) { const s = useApp((x) => x.settings)!; return <Switch label={label} hint={hint} checked={s[k] as boolean} onChange={(v) => void attempt(() => saveSettings({ [k]: v }))} /> }
 function PrivacyTab() {

@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
-import { Clock, Copy, CornerUpLeft, Ellipsis, Flag, Link2, Pencil, Pin, PinOff, RotateCw, SmilePlus, Trash2, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Clock, Copy, CornerUpLeft, Ellipsis, Flag, Link2, Pencil, Pin, PinOff, RotateCw, SmilePlus, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { cx, formatFull, formatTime } from '@/lib/format'
 import { quick, spring } from '@/lib/motion'
@@ -14,6 +14,7 @@ import { nameOf, useProfile, useProfiles } from '@/store/profiles'
 import { attempt, toastError, toastOk, useUi } from '@/store/ui'
 import { Button, IconButton } from '@/ui/controls'
 import { Menu, useAnchor, type MenuItem } from '@/ui/overlays'
+import { toggleSaved, usePersonal } from '@/store/personal'
 import { Avatar, RoleBadge } from '@/ui/people'
 
 const EmojiPicker = lazy(() => import('./EmojiPicker'))
@@ -83,6 +84,8 @@ export type RowProps = { message: Message; grouped: boolean; editing: boolean; f
 export const MessageItem = memo(function MessageItem({ message: msg, grouped, editing, flash, onReply, onEdit, openCard, onJump }: RowProps) {
   const author = useProfile(msg.author_id), me = useApp((s) => s.me), quoted = useMessages((s) => (msg.reply_to ? s.quoted[msg.reply_to] : undefined))
   const quotedAuthor = useProfile(quoted?.author_id), more = useAnchor(), emoji = useAnchor(), [touched, setTouched] = useState(false), row = useRef<HTMLDivElement>(null)
+  const saved = usePersonal((s) => s.savedIds.has(msg.id))
+  const save = () => void toggleSaved(msg).then((on) => toastOk(on ? 'Saved for later' : 'Removed from saved')).catch(toastError)
   const mine = msg.author_id === me?.id, ready = !msg.state, key = roomKey(msg.channel_id, msg.thread_id)
   const forMe = !mine && (msg.mentions.includes(me?.id ?? '') || msg.mentions_everyone || (quoted && quoted.author_id === me?.id))
   const react = (e: string) => { emoji.close(); void toggleReaction(me!.id, msg, e).catch(toastError) }
@@ -91,6 +94,8 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
   const items = (): MenuItem[] => [
     can('messages.send') && { label: 'Reply', icon: CornerUpLeft, run: () => onReply(msg) },
     mine && can('messages.edit_own') && { label: 'Edit', icon: Pencil, run: () => onEdit(msg.id) },
+    { label: saved ? 'Remove from saved' : 'Save for later', icon: saved ? BookmarkCheck : Bookmark, run: save },
+    !!msg.edited_at && { label: 'Edit history', icon: Clock, run: () => useUi.getState().open({ type: 'history', message: msg }) },
     { label: 'Copy text', icon: Copy, run: () => void navigator.clipboard.writeText(msg.content).then(() => toastOk('Text copied')) },
     { label: 'Copy link', icon: Link2, run: () => void navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?m=${msg.id}`).then(() => toastOk('Link copied')) },
     can('messages.pin') && { label: msg.pinned_at ? 'Unpin' : 'Pin', icon: msg.pinned_at ? PinOff : Pin, run: () => void attempt(() => rpc('set_pinned', { p_message: msg.id, p_pinned: !msg.pinned_at }), msg.pinned_at ? 'Message unpinned' : 'Message pinned') },
@@ -106,14 +111,14 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
     <m.div ref={row} id={`m-${msg.id}`} role="article" aria-label={`${name}, ${formatTime(msg.created_at)}`} data-tools={show || undefined}
       initial={msg.fresh ? { opacity: 0, y: 14 } : false} animate={{ opacity: msg.state === 'sending' ? 0.55 : 1, y: 0 }} exit={{ opacity: 0, height: 0, transition: { duration: 0.2 } }} transition={spring}
       onPointerUp={(e) => { if (e.pointerType === 'touch' && !(e.target as Element).closest('button,a,textarea')) setTouched(!touched) }} onBlur={() => setTouched(false)}
-      className={cx('group relative grid gap-x-5 px-4 transition-[background-color] duration-150 hover:bg-hover data-tools:bg-hover sm:grid-cols-[var(--margin)_minmax(0,1fr)] sm:px-8', grouped ? 'py-[3px]' : 'mt-4 pt-1.5 pb-[3px]', forMe && 'bg-[color-mix(in_oklab,var(--accent)_8%,transparent)]', flash && 'flash')}>
+      className={cx('group relative grid gap-x-5 px-4 transition-[background-color] duration-150 hover:bg-hover data-tools:bg-hover sm:grid-cols-[var(--margin)_minmax(0,1fr)] sm:px-8', grouped ? 'py-[3px] in-data-[density=compact]:py-px' : 'mt-4 pt-1.5 pb-[3px] in-data-[density=compact]:mt-1.5 in-data-[density=compact]:pt-0.5', forMe && 'bg-[color-mix(in_oklab,var(--accent)_8%,transparent)]', flash && 'flash')}>
       {forMe && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />}
       <div className="hidden min-w-0 justify-end sm:flex">
         {grouped ? <time dateTime={msg.created_at} className="num pt-[3px] text-[11.5px] text-faint opacity-0 transition-opacity group-hover:opacity-100">{formatTime(msg.created_at)}</time> : (
           <div className="flex min-w-0 items-start gap-2.5">
             <div className="grid min-w-0 justify-items-end pt-px text-right leading-tight">
               {msg.author_id ? <button type="button" onClick={about} style={nameStyle} className="tint max-w-full truncate text-[14.5px] font-bold hover:underline">{name}</button> : <span className="text-[14.5px] font-semibold text-muted">{name}</span>}
-              <span className="mt-0.5 flex items-center gap-1.5"><RoleBadge roleId={author?.role_id} compact />{msg.pinned_at && <Pin size={11} className="tint shrink-0" aria-label="Pinned" />}<time dateTime={msg.created_at} data-tip={formatFull(msg.created_at)} className="num text-[11.5px] text-faint">{formatTime(msg.created_at)}</time></span>
+              <span className="mt-0.5 flex items-center gap-1.5"><RoleBadge roleId={author?.role_id} compact />{msg.pinned_at && <Pin size={11} className="tint shrink-0" aria-label="Pinned" />}{saved && <BookmarkCheck size={11} className="tint shrink-0" aria-label="Saved" />}<time dateTime={msg.created_at} data-tip={formatFull(msg.created_at)} className="num text-[11.5px] text-faint">{formatTime(msg.created_at)}</time></span>
             </div>
             <button type="button" aria-label={`About ${author?.display_name ?? 'this member'}`} onClick={about} className="mt-0.5 hidden shrink-0 rounded-[8px] transition-transform duration-200 ease-out hover:scale-105 active:scale-95 lg:block"><Avatar profile={author} size={32} /></button>
           </div>
@@ -134,8 +139,8 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
           </button>
         )}
         {editing ? <Editor message={msg} onDone={() => onEdit(null)} /> : (
-          <div className={cx('max-w-[72ch] text-[15.5px] leading-[1.6] break-words whitespace-pre-wrap', isEmojiOnly(msg.content) && 'text-[38px] leading-tight')}>
-            <RichText message={msg} openCard={openCard} />{msg.edited_at && <span data-tip={formatFull(msg.edited_at)} className="ml-1.5 text-[11.5px] text-faint">edited</span>}
+          <div className={cx('max-w-[72ch] text-[15.5px] leading-[1.6] in-data-[density=compact]:text-[14.5px] in-data-[density=compact]:leading-[1.5] break-words whitespace-pre-wrap', isEmojiOnly(msg.content) && 'text-[38px] leading-tight')}>
+            <RichText message={msg} openCard={openCard} />{msg.edited_at && <button type="button" aria-label="edited, show edit history" data-tip={`Edited ${formatFull(msg.edited_at)}. Show history`} onClick={() => useUi.getState().open({ type: 'history', message: msg })} className="ml-1.5 text-[11.5px] text-faint underline-offset-2 hover:text-text hover:underline">edited</button>}
           </div>
         )}
         {msg.state === 'failed' && (
@@ -150,6 +155,7 @@ export const MessageItem = memo(function MessageItem({ message: msg, grouped, ed
           {can('messages.react') && <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-line sm:block" />}
           {can('messages.react') && <IconButton icon={SmilePlus} label="Add reaction" size={32} iconSize={16} onClick={emoji.toggle} />}
           {can('messages.send') && <IconButton icon={CornerUpLeft} label="Reply" size={32} iconSize={16} onClick={() => onReply(msg)} />}
+          <IconButton icon={saved ? BookmarkCheck : Bookmark} label={saved ? 'Remove from saved' : 'Save for later'} aria-pressed={saved} size={32} iconSize={16} onClick={save} className={saved ? 'tint' : undefined} />
           <IconButton icon={Ellipsis} label="More" aria-haspopup="menu" size={32} iconSize={16} onClick={more.toggle} />
         </div>
       )}

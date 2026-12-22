@@ -151,5 +151,25 @@ export async function toggleReaction(me: string, m: Message, emoji: string) {
   receiveReaction(row, !had)
   try { await rpc('toggle_reaction', { p_message: m.id, p_emoji: emoji }) } catch (e) { receiveReaction(row, had); throw e }
 }
-export const setDraft = (key: string, text: string) => set((s) => ({ drafts: { ...s.drafts, [key]: text } }))
-export const resetMessages = () => set({ rooms: {}, reactions: {}, quoted: {}, drafts: {} })
+let draftOwner = '', draftTimer = 0
+const draftKey = () => `chat:${draftOwner}:drafts`
+/** Drafts survive reloads on this device, kept apart for each account. */
+export function loadDrafts(owner: string) {
+  draftOwner = owner
+  try { set({ drafts: JSON.parse(localStorage.getItem(draftKey()) ?? '{}') }) } catch { set({ drafts: {} }) }
+}
+export function setDraft(key: string, text: string) {
+  set((s) => { const drafts = { ...s.drafts }; if (text) drafts[key] = text; else delete drafts[key]; return { drafts } })
+  if (!draftOwner) return
+  clearTimeout(draftTimer)
+  draftTimer = window.setTimeout(saveDrafts, 300)
+}
+function saveDrafts() {
+  if (!draftTimer || !draftOwner) return
+  clearTimeout(draftTimer); draftTimer = 0
+  try { localStorage.setItem(draftKey(), JSON.stringify(Object.fromEntries(Object.entries(get().drafts).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.slice(0, 8000)])))) } catch { /* private mode or full */ }
+}
+// Closing or hiding the tab writes at once, so the last keystrokes are kept.
+addEventListener('pagehide', saveDrafts)
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveDrafts() })
+export const resetMessages = () => { draftOwner = ''; set({ rooms: {}, reactions: {}, quoted: {}, drafts: {} }) }

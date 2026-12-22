@@ -3,11 +3,11 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { ChatError, Loading, Banned, Unconfigured } from './pages/states'
 import { refresh, useApp } from './store/app'
 import { Shell } from './layout/Shell'
-import ChannelPage, { Home } from './chat/ChannelPage'
+import ChannelPage from './chat/ChannelPage'
 import { Dialogs } from './ui/dialogs'
 import { Toasts, TooltipLayer } from './ui/overlays'
 
-const Auth = lazy(() => import('./pages/Auth')), Profile = lazy(() => import('./pages/Profile')), Settings = lazy(() => import('./pages/Settings')), Admin = lazy(() => import('./pages/admin/Admin'))
+const Auth = lazy(() => import('./pages/Auth')), Profile = lazy(() => import('./pages/Profile')), Settings = lazy(() => import('./pages/Settings')), Admin = lazy(() => import('./pages/admin/Admin')), Desk = lazy(() => import('./pages/Desk')), Saved = lazy(() => import('./pages/Saved'))
 import { Suspense } from 'react'
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -29,10 +29,13 @@ function Screens() {
     ? <Suspense fallback={<Loading />}><Auth mode={pathname.slice(1) as 'login'} /></Suspense>
     : <Navigate to="/login" replace state={pathname === '/' ? null : { from: pathname + search }} />
   if (recovering) return <Suspense fallback={<Loading />}><Auth mode="reset" /></Suspense>
+  // Outside the animated pages, so the redirect cannot fire again while the old page fades out.
+  if (authPaths.includes(pathname)) return <AfterSignIn />
   return (
     <Routes>
       <Route element={<Shell />}>
-        <Route index element={<Home />} />
+        <Route index element={<Desk />} />
+        <Route path="saved" element={<Saved />} />
         <Route path="c/:slug" element={<ChannelPage />} /><Route path="c/:slug/t/:threadId" element={<ChannelPage />} />
         <Route path="u/:username" element={<Profile />} />
         <Route path="settings/:tab?" element={<Settings />} />

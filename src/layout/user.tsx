@@ -52,6 +52,7 @@ export function UserCard({ user, anchor, onClose }: { user: Profile; anchor: HTM
           </div>
           <div className="flex min-w-0 items-center gap-2"><span className="tint display truncate text-[26px]">{user.display_name}</span><RoleBadge roleId={user.role_id} /></div>
           <p className="text-[13px] text-faint">@{user.username}</p>
+          {user.status && <p className="mt-2 flex items-start gap-2 text-[13.5px] font-medium"><span aria-hidden className="mt-1 h-3 w-[3px] shrink-0 rounded-full bg-[var(--c)]" />{user.status}</p>}
           {user.bio && <p className="mt-2.5 line-clamp-4 text-sm leading-relaxed break-words whitespace-pre-line">{user.bio}</p>}
           <p className="mt-2.5 min-h-5 text-[13px] text-faint">Joined {formatDate(user.created_at)}{details?.activity ? `, ${details.activity.messages} messages` : ''}</p>
           <div className="mt-3 flex gap-2">

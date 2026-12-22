@@ -11,6 +11,7 @@ import { toastOk, useUi, type Dialog } from '@/store/ui'
 import { Button, Field, IconButton, Segments, Select, Switch, TextArea, TextInput } from './controls'
 import { ModalFrame, ModalHeader } from './overlays'
 import { Avatar } from './people'
+import { HistoryDialog, ShortcutsDialog, StatusDialog } from './more-dialogs'
 
 export function Dialogs() {
   const { dialog, close } = useUi()
@@ -45,6 +46,9 @@ function DialogBody({ dialog: d, close }: { dialog: Dialog; close: () => void })
     case 'channel': return <ChannelDialog channel={d.channel} close={close} />
     case 'moderate-channel': return <ModerateChannelDialog channel={d.channel} close={close} />
     case 'thread': return <ThreadDialog channel={d.channel} close={close} />
+    case 'status': return <StatusDialog close={close} />
+    case 'shortcuts': return <ShortcutsDialog close={close} />
+    case 'history': return <HistoryDialog message={d.message} close={close} />
   }
 }
 

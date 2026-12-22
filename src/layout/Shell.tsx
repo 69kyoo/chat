@@ -2,8 +2,9 @@ import { Suspense, useEffect } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Megaphone, WifiOff } from 'lucide-react'
-import { useLocation, useOutlet } from 'react-router'
+import { useLocation, useNavigate, useOutlet } from 'react-router'
 import { useApp } from '@/store/app'
+import { startPersonal } from '@/store/personal'
 import { useUi } from '@/store/ui'
 import { soft } from '@/lib/motion'
 import { Lamp, Scribe } from '@/ui/effects'
@@ -15,14 +16,30 @@ export function PageLoading() {
 }
 
 export function Shell() {
-  const { drawer, search } = useUi(), location = useLocation(), outlet = useOutlet()
-  const { platform, live, channels, unreadNotifications } = useApp()
+  const { drawer, search } = useUi(), location = useLocation(), outlet = useOutlet(), navigate = useNavigate()
+  const { platform, live, channels, unreadNotifications } = useApp(), meId = useApp((s) => s.me?.id)
+  useEffect(() => { if (meId) void startPersonal() }, [meId])
   const section = location.pathname.split('/')[1]
   useEffect(() => useUi.setState({ drawer: null }), [location.pathname])
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); useUi.setState((s) => ({ search: !s.search })) } }
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); useUi.setState((s) => ({ search: !s.search })); return }
+      const ui = useUi.getState()
+      if (ui.search || ui.dialog || e.isComposing) return
+      const typing = (e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]')
+      if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); ui.open({ type: 'shortcuts' }); return }
+      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+      // Alt with the arrows walks the rooms in the order of the index; with Shift it jumps to the next one with news.
+      e.preventDefault()
+      const rooms = useApp.getState().channels, at = rooms.findIndex((c) => c.slug === window.location.pathname.split('/')[2]), step = e.key === 'ArrowDown' ? 1 : -1
+      if (!rooms.length) return
+      let next = -1
+      if (e.shiftKey) { for (let i = 1; i <= rooms.length; i++) { const j = (Math.max(at, 0) + i * step + rooms.length * 2) % rooms.length; if (rooms[j].unread || rooms[j].mentions) { next = j; break } } }
+      else next = at < 0 ? (step > 0 ? 0 : rooms.length - 1) : (at + step + rooms.length) % rooms.length
+      if (next >= 0) navigate(`/c/${rooms[next].slug}`)
+    }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
-  }, [])
+  }, [navigate])
   const waiting = channels.some((c) => c.unread)
   useEffect(() => { document.title = `${unreadNotifications ? `(${unreadNotifications}) ` : waiting ? '• ' : ''}${platform.name}` }, [unreadNotifications, waiting, platform.name])
   return (

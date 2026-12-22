@@ -1,5 +1,5 @@
 export type Presence = 'online' | 'away' | 'dnd' | 'invisible'
-export type Profile = { id: string; username: string; display_name: string; bio: string; avatar_path: string | null; banner_path: string | null; accent: string; role_id: string; created_at: string }
+export type Profile = { id: string; username: string; display_name: string; bio: string; avatar_path: string | null; banner_path: string | null; accent: string; role_id: string; status: string; created_at: string }
 export type Role = { id: string; name: string; rank: number; color: string; is_system: boolean }
 export type Settings = { presence: Presence; show_last_seen: boolean; show_activity: boolean; notify_mentions: boolean; notify_replies: boolean }
 export type Channel = {

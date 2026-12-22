@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import * as m from 'motion/react-m'
-import { Hash, Lock, LogOut, Megaphone, MessagesSquare, Monitor, Moon, Plus, Search, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import { Bookmark, Hash, Keyboard, Lock, LogOut, Megaphone, MessagesSquare, Monitor, Moon, PenLine, Plus, Search, Settings, ShieldCheck, Smile, Sun, UserRound } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { cx } from '@/lib/format'
 import { spring } from '@/lib/motion'
@@ -9,7 +9,10 @@ import { finePointer } from '@/lib/pointer'
 import { centerOf, reducedMotion, useTheme } from '@/lib/theme'
 import type { Channel, Presence } from '@/lib/types'
 import { saveSettings, signOut, useApp, useCan } from '@/store/app'
+import { roomKey, useMessages } from '@/store/messages'
+import { usePersonal } from '@/store/personal'
 import { attempt, useUi } from '@/store/ui'
+import { mod } from '@/ui/more-dialogs'
 import { IconButton } from '@/ui/controls'
 import { Wordmark } from '@/ui/effects'
 import { Menu, useAnchor } from '@/ui/overlays'
@@ -25,7 +28,7 @@ const kindLabel = (c: Channel) => (c.is_private ? 'private' : c.kind === 'forum'
 /** A room name in the index. It leans toward the cursor as it comes near. */
 function Room({ channel: c, group, y }: { channel: Channel; group: string; y: MotionValue<number> }) {
   const Kind = kindIcon(c), active = useLocation().pathname.split('/').slice(1, 3).join('/') === `c/${c.slug}`
-  const loud = c.unread > 0 && !active, ref = useRef<HTMLAnchorElement>(null)
+  const loud = c.unread > 0 && !active, ref = useRef<HTMLAnchorElement>(null), draft = useMessages((s) => !active && !!s.drafts[roomKey(c.id, null)]?.trim())
   const near = useTransform(y, (v) => { const r = ref.current?.getBoundingClientRect(); return r ? Math.max(0, 1 - Math.abs(v - r.top - r.height / 2) / 70) : 0 })
   const width = useSpring(near, { stiffness: 200, damping: 26 }), nudge = useTransform(width, (v) => v * 6)
   return (
@@ -34,6 +37,7 @@ function Room({ channel: c, group, y }: { channel: Channel; group: string; y: Mo
       {active && <m.span layoutId={`room-${group}`} transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}
       <m.span style={{ x: nudge }} className={cx('min-w-0 truncate text-[19px] leading-tight tracking-[-.015em]', active ? 'font-bold' : loud ? 'font-semibold' : 'font-normal')}>{c.name}</m.span>
       {Kind && <Kind size={13} strokeWidth={2.2} aria-label={kindLabel(c)} className="mt-1 shrink-0 text-faint" />}
+      {draft && <PenLine size={13} strokeWidth={2.2} aria-label="unsent draft" data-tip="You have an unsent draft here" className="tint mt-1 shrink-0" />}
       <AnimatePresence initial={false}>
         {!active && c.mentions > 0 ? <m.span key="m" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={spring} className="num -mt-3 grid h-[18px] min-w-[18px] place-items-center rounded-[5px] bg-accent px-1 text-[11px] font-bold text-on-accent">{c.mentions}</m.span>
           : loud && <m.span key="u" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={spring} className="-mt-3 size-[7px] rounded-full bg-accent" />}
@@ -70,9 +74,10 @@ export function Sidebar({ id }: { id: string }) {
         <NotificationBell />
       </header>
       <button type="button" onClick={() => useUi.setState({ search: true, drawer: null })} className="group mx-5 mb-6 flex h-10 items-center gap-2.5 border-b border-line-strong text-left text-[15px] text-faint transition-colors hover:border-text hover:text-text">
-        <Search size={16} strokeWidth={2.2} /><span className="flex-1">Find anything</span><kbd className="hidden rounded-[5px] border border-line px-1.5 font-sans text-[11px] font-semibold md:block">Ctrl K</kbd>
+        <Search size={16} strokeWidth={2.2} /><span className="flex-1">Find anything</span><kbd className="hidden rounded-[5px] border border-line px-1.5 font-sans text-[11px] font-semibold md:block">{mod} K</kbd>
       </button>
       <div className="scroll-area min-h-0 flex-1 pr-1">
+        <Places />
         {groups.map(([name, list]) => <Group key={name} id={id} name={name} channels={list} y={y} />)}
         {manage && <button type="button" onClick={() => useUi.getState().open({ type: 'channel' })} className="flex h-9 items-center gap-2 pl-5 text-[14px] font-medium text-faint transition-colors hover:text-text"><Plus size={15} strokeWidth={2.4} />New channel</button>}
       </div>
@@ -87,6 +92,18 @@ export function Sidebar({ id }: { id: string }) {
   )
 }
 
+/** The two places that belong to you, above the rooms. */
+function Places() {
+  const saved = usePersonal((s) => s.savedIds.size), waiting = useApp((s) => s.channels.filter((c) => c.unread || c.mentions).length)
+  const place = ({ isActive }: { isActive: boolean }) => cx('relative flex h-9 items-center gap-2.5 pl-5 text-[15px] transition-colors', isActive ? 'font-bold text-text' : 'text-muted hover:text-text')
+  return (
+    <div className="mb-5 grid">
+      <NavLink to="/" end className={place}>{({ isActive }) => <>{isActive && <m.span layoutId="place" transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}Desk{waiting > 0 && <span className="num text-[12px] font-semibold text-faint">{waiting} waiting</span>}</>}</NavLink>
+      <NavLink to="/saved" className={place}>{({ isActive }) => <>{isActive && <m.span layoutId="place" transition={spring} className="absolute top-1.5 bottom-1.5 left-0 w-[5px] rounded-r-full bg-accent" />}Saved{saved > 0 && <span className="num text-[12px] font-semibold text-faint">{saved}</span>}</>}</NavLink>
+    </div>
+  )
+}
+
 function Me() {
   const { me, settings } = useApp(), menu = useAnchor(), navigate = useNavigate(), { theme, set } = useTheme()
   const setPresence = (presence: Presence) => void attempt(() => saveSettings({ presence }))
@@ -95,7 +112,7 @@ function Me() {
     <div className="mx-3 mt-2 mb-3 flex items-center gap-1 border-t border-line pt-3" style={{ '--c': me!.accent } as React.CSSProperties}>
       <button type="button" aria-haspopup="menu" aria-expanded={menu.open} onClick={menu.toggle} className="glow flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-1.5 text-left transition-colors hover:bg-hover">
         <span className="relative"><Avatar profile={me!} size={34} /><span className="absolute -right-1 -bottom-1"><PresenceDot state={state} size={11} ring="var(--bg)" /></span></span>
-        <span className="grid min-w-0 leading-tight"><span className="truncate text-sm font-bold">{me!.display_name}</span><span className="truncate text-xs text-faint">{presenceLabel[state]}</span></span>
+        <span className="grid min-w-0 leading-tight"><span className="truncate text-sm font-bold">{me!.display_name}</span><span className="truncate text-xs text-faint">{me!.status || presenceLabel[state]}</span></span>
       </button>
       <button type="button" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} data-tip={theme === 'dark' ? 'Day' : 'Night'} onClick={(e) => set(theme === 'dark' ? 'light' : 'dark', centerOf(e.currentTarget))}
         className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-control text-muted transition-colors hover:bg-hover hover:text-text">
@@ -104,8 +121,9 @@ function Me() {
       <IconButton icon={Settings} label="Settings" onClick={() => navigate('/settings')} />
       <AnimatePresence>
         {menu.open && <Menu anchor={menu.anchor} onClose={menu.close} side="top" label="Your account" items={[
+          { label: me!.status ? 'Change status' : 'Set a status', icon: Smile, hint: me!.status || undefined, run: () => useUi.getState().open({ type: 'status' }) }, 'line',
           ...(['online', 'away', 'dnd', 'invisible'] as Presence[]).map((p) => ({ label: presenceLabel[p], hint: p === 'invisible' ? 'Others see you as offline' : p === 'dnd' ? 'No pop-up notifications' : undefined, checked: state === p, run: () => setPresence(p) })),
-          'line', { label: 'Your profile', icon: UserRound, run: () => navigate(`/u/${me!.username}`) }, { label: 'Use system theme', icon: Monitor, run: () => set('system') }, 'line', { label: 'Log out', icon: LogOut, run: () => void signOut() },
+          'line', { label: 'Saved messages', icon: Bookmark, run: () => navigate('/saved') }, { label: 'Keyboard shortcuts', icon: Keyboard, run: () => useUi.getState().open({ type: 'shortcuts' }) }, { label: 'Your profile', icon: UserRound, run: () => navigate(`/u/${me!.username}`) }, { label: 'Use system theme', icon: Monitor, run: () => set('system') }, 'line', { label: 'Log out', icon: LogOut, run: () => void signOut() },
         ]} />}
       </AnimatePresence>
     </div>

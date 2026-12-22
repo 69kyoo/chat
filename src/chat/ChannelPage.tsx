@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { ArrowLeft, Lock, LockOpen, Menu as MenuIcon, MessageSquare, Pin, PinOff, Search, SlidersHorizontal, SquarePen, Trash2, Users } from 'lucide-react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { cx, formatNumber, timeAgo } from '@/lib/format'
 import { soft, spring } from '@/lib/motion'
 import { rpc } from '@/lib/supabase'
@@ -10,6 +10,7 @@ import type { Channel, Message, Thread } from '@/lib/types'
 import { loadThread, loadThreads, markRead, useApp, useCan, watchTyping } from '@/store/app'
 import { roomKey, useMessages } from '@/store/messages'
 import { useProfile, useProfiles } from '@/store/profiles'
+import { visited } from '@/store/personal'
 import { attempt, toastError, useUi } from '@/store/ui'
 import { Button, IconButton } from '@/ui/controls'
 import { Empty } from '@/ui/effects'
@@ -21,13 +22,6 @@ import { MessageList } from './MessageList'
 import { MembersPanel, PinnedPanel } from './Panels'
 
 const last = 'chat-last-channel'
-export function Home() {
-  const channels = useApp((s) => s.channels)
-  let slug: string | null = null; try { slug = localStorage.getItem(last) } catch { /* private mode */ }
-  const c = channels.find((x) => x.slug === slug) ?? channels.find((x) => x.slug === 'general') ?? channels[0]
-  return c ? <Navigate to={`/c/${c.slug}`} replace /> : <Empty title="No channels yet" text="Channels you can see will appear here." />
-}
-
 export function MobileNav() { return <IconButton icon={MenuIcon} label="Open channels" tip={false} className="-ml-2 md:hidden" onClick={() => useUi.setState({ drawer: 'nav' })} /> }
 
 export default function ChannelPage() {
@@ -38,6 +32,7 @@ export default function ChannelPage() {
   useEffect(() => {
     if (!channel) return
     try { localStorage.setItem(last, channel.slug) } catch { /* private mode */ }
+    visited(channel.slug)
     const stop = watchTyping(channel.id)
     return () => { stop() }
   }, [channel?.id]) // eslint-disable-line
@@ -47,7 +42,7 @@ export default function ChannelPage() {
     if (document.hasFocus()) setTimeout(() => markRead(channel.id))
     return () => useApp.setState({ viewing: null })
   }, [channel?.id, threadId]) // eslint-disable-line
-  if (!channel) return <div className="grid h-full place-items-center"><Empty title="This channel is not available" text="It may have been deleted or made private."><Link to="/" className="tint font-medium hover:underline">Go to your channels</Link></Empty></div>
+  if (!channel) return <div className="grid h-full place-items-center"><Empty title="This channel is not available" text="It may have been deleted or made private."><Link to="/" className="tint font-medium hover:underline">Go to your desk</Link></Empty></div>
   const Icon = channelIcon(channel), forum = channel.kind === 'forum' && !threadId
   return (
     <div className="flex h-full flex-col">
